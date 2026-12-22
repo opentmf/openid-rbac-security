@@ -44,8 +44,17 @@ public class ReactiveJwtSupport {
   @Getter
   private final ReactiveJwtDecoder decoder;
 
+  /**
+   * Reads the scopes of a validated token from its own issuer's scope claim, for the rules that
+   * name scopes. Built from the same resolved issuers as the decoders, so the main-port and the
+   * management-port chain read them identically.
+   */
+  @Getter
+  private final TokenScopes tokenScopes;
+
   public ReactiveJwtSupport(OpenTmfSecurityProperties properties, TrustedIssuerKeys keys) {
     List<ResolvedIssuer> issuers = resolveIssuers(properties);
+    this.tokenScopes = TokenScopes.from(issuers);
     if (issuers.size() == 1 && !issuers.get(0).pinsIssuer()) {
       ResolvedIssuer single = issuers.get(0);
       this.decoder = JwtDecoderFactory.reactiveDecoder(single, keys.forIssuer(0, single));
@@ -61,9 +70,10 @@ public class ReactiveJwtSupport {
           JwtDecoderFactory.reactiveDecoder(issuer, keys.forIssuer(i, issuer));
       decoders.put(issuer.issuer(), issuerDecoder);
       managers.put(issuer.issuer(), authenticationManager(issuer, issuerDecoder));
-      log.info("Trusting JWT issuer '{}' ({}), roles from claim '{}', principal from claim '{}',"
-              + " audience validation {}.",
-          issuer.name(), issuer.issuer(), issuer.authoritiesClaim(), issuer.userClaim(),
+      log.info("Trusting JWT issuer '{}' ({}), roles from claim '{}'{}, principal from claim"
+              + " '{}', audience validation {}.",
+          issuer.name(), issuer.issuer(), issuer.authoritiesClaim(),
+          tokenScopes.describe(issuer), issuer.userClaim(),
           issuer.audiences().isEmpty() ? "disabled" : "restricted to " + issuer.audiences());
     }
     this.decoder = new CompositeReactiveJwtDecoder(decoders);

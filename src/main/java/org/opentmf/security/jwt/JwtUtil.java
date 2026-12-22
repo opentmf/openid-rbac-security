@@ -1,10 +1,14 @@
 package org.opentmf.security.jwt;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import lombok.experimental.UtilityClass;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -84,6 +88,48 @@ public final class JwtUtil {
       return null;
     }
     return claim == null ? null : scalarToString(claim, claimName);
+  }
+
+  /**
+   * Reads the scopes a token carries from the named claim, in the order the token lists them.
+   *
+   * <p>A string claim is the space-delimited list of RFC 6749 section 3.3 and is split on
+   * whitespace; a collection claim holds one scope per element, which is not split further.
+   * Scopes are compared as they are spelled: nothing is trimmed inside a scope, and nothing is
+   * lower-cased. A token without the claim simply has no scopes; that is the normal shape of a
+   * token an application obtained for itself from some providers, so it is not worth a warning.
+   *
+   * @param jwt the token, or {@code null}
+   * @param claimName the claim to read, with dot notation for a nested claim, or {@code null}
+   * @return the scopes, never {@code null}, not modifiable
+   */
+  public static Set<String> extractScopes(Jwt jwt, String claimName) {
+    if (jwt == null || claimName == null || claimName.isBlank()) {
+      return Set.of();
+    }
+    Object claim = resolveClaim(jwt, claimName);
+    if (claim == null) {
+      log.debug("Scope claim '{}' is not in the token; it carries no scopes.", claimName);
+      return Set.of();
+    }
+    Set<String> scopes = new LinkedHashSet<>();
+    if (claim instanceof String delimited) {
+      Arrays.stream(delimited.split("\\s+"))
+          .filter(scope -> !scope.isEmpty())
+          .forEach(scopes::add);
+    } else if (claim instanceof Collection<?> elements) {
+      elements.stream()
+          .filter(Objects::nonNull)
+          .map(Object::toString)
+          .filter(scope -> !scope.isBlank())
+          .forEach(scopes::add);
+    } else {
+      log.warn("Scope claim '{}' of a token issued by '{}' is a {}, neither a string nor an"
+              + " array: no scope was read, and every rule that names scopes refuses this token."
+              + " Point scope-claim at the claim that lists the scopes.",
+          claimName, jwt.getClaimAsString(JwtClaimNames.ISS), claim.getClass().getSimpleName());
+    }
+    return Collections.unmodifiableSet(scopes);
   }
 
   /** Resolves a claim, navigating nested maps when the name uses dot notation. */

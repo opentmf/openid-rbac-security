@@ -39,7 +39,7 @@ import reactor.core.publisher.Mono;
         "management.server.port=0",
         "management.endpoints.web.exposure.include=health,info,metrics"
     })
-@ActiveProfiles({"reactive", "local"})
+@ActiveProfiles({"reactive", "local", "scoped-fn"})
 @TestInstance(Lifecycle.PER_CLASS)
 class ReactiveCustomErrorHandlersIT {
 
@@ -122,6 +122,27 @@ class ReactiveCustomErrorHandlersIT {
         .exchange()
         .expectStatus().isUnauthorized()
         .expectBody(String.class).isEqualTo(CUSTOM_401_BODY);
+  }
+
+  /**
+   * A denial for a missing scope is a denial like any other: the consumer's handler renders it,
+   * and is told nothing more than for a missing role. The caller holds the rule's role; its
+   * token's scope claim is {@code openid}, and the rule names {@code fn.read}.
+   */
+  @Test
+  void missingScope_rendersCustom403Body_likeAMissingRole() {
+    // The same caller passes a rule whose scope its token carries, so the denial below is the
+    // scope's doing and not the role's.
+    mainClient.get().uri("/probe.txt")
+        .headers(headers -> headers.setBearerAuth(READ_TOKEN))
+        .exchange()
+        .expectStatus().isOk();
+
+    mainClient.get().uri("/fn")
+        .headers(headers -> headers.setBearerAuth(READ_TOKEN))
+        .exchange()
+        .expectStatus().isForbidden()
+        .expectBody(String.class).isEqualTo(CUSTOM_403_BODY);
   }
 
   @Test

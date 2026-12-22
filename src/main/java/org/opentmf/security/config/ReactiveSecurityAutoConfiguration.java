@@ -202,11 +202,7 @@ public class ReactiveSecurityAutoConfiguration {
   }
 
   private void configureSecureEndpoints(AuthorizeExchangeSpec exchanges) {
-    for (var restricted : openTmfSecurityProperties.getSecureEndpoints()) {
-      for (HttpMethod method : EndpointRules.httpMethodsFor(restricted)) {
-        exchanges.pathMatchers(method, restricted.getPath())
-            .hasAnyAuthority(restricted.getRoles());
-      }
-    }
+    ReactiveAccessRules.register(exchanges, AccessRuleCheck.forMainPort(
+        openTmfSecurityProperties, reactiveJwtSupport.getTokenScopes()));
   }
 }

@@ -1,0 +1,36 @@
+# The rules of application.yml restated (a list is replaced as a whole, never merged), plus two
+# rules that name a scope. The fixture tokens' scope claim is "openid": the reader passes the
+# rule on /probe.txt and is refused by the rule on /fn, and only for the scope.
+opentmf:
+  security:
+    scope-claim: scope
+    secure-endpoints:
+      - method: POST
+        path: /car
+        roles:
+          - write
+      - method: GET
+        path: /car/*
+        roles:
+          - read
+          - write
+      - method: PUT
+        path: /car
+        roles:
+          - write
+      - method: DELETE
+        path: /car/*
+        roles:
+          - write
+      - method: GET
+        path: /fn
+        roles:
+          - read
+        scopes:
+          - fn.read
+      - method: GET
+        path: /probe.txt
+        roles:
+          - read
+        scopes:
+          - openid

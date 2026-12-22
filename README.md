@@ -8,7 +8,7 @@ A Spring Boot auto-configuration library that enables Bearer Token authenticatio
 
 Configure endpoint security declaratively through properties:
 
-- **Secure endpoints** -- require specific roles for given HTTP method + path combinations.
+- **Secure endpoints** -- require specific roles, scopes or both for given HTTP method + path combinations.
 - **Allowed endpoints** -- bypass security for specific HTTP method + path combinations.
 - **Whitelist** -- bypass security for paths regardless of HTTP method.
 - **Blacklist** -- deny access to paths regardless of HTTP method.
@@ -95,7 +95,10 @@ All properties live under the `opentmf.security` prefix.
 | `user-claim` | `sub` | JWT claim to use as the principal (user identifier). |
 | `fallback-user-claims` | *(empty)* | Ordered list of fallback claims when `user-claim` is absent. Useful for `client_credentials` tokens. |
 | `authorities-claim` | `roles` | JWT claim containing the user's roles/authorities. |
-| `secure-endpoints` | *(empty)* | List of `{method, path, roles}` entries requiring specific authorities. `method` is one of `GET`, `POST`, `PUT`, `PATCH`, `DELETE`. |
+| `scope-claim` | *(unset)* | JWT claim containing the token's scopes, read only to decide rules that name `scopes`. Unset: no scope is read. See [Scopes](#scopes). |
+| `secure-endpoints` | *(empty)* | List of `{method, path, roles, scopes}` entries. A rule names `roles`, `scopes` or both, and what it names is required; `roles-match` and `scopes-match` may be set per rule. `method` is one of `GET`, `POST`, `PUT`, `PATCH`, `DELETE`. |
+| `roles-match` | `any` | Whether a rule's `roles` are satisfied by `any` one of them or need `all`, for every rule that does not set its own `roles-match`. |
+| `scopes-match` | `any` | The same for a rule's `scopes`. |
 | `allowed-endpoints` | *(empty)* | List of `{method, path}` entries that bypass security. Same five methods. |
 | `whitelist` | *(empty)* | List of path patterns that bypass security for all HTTP methods. |
 | `blacklist` | *(empty)* | List of path patterns denied for all HTTP methods. |
@@ -110,7 +113,7 @@ All properties live under the `opentmf.security` prefix.
 
 ### Nested claims
 
-Both `user-claim`, `fallback-user-claims`, and `authorities-claim` support **dot notation** for nested JWT claims (e.g. `realm_access.roles`, `user.email`).
+`user-claim`, `fallback-user-claims`, `authorities-claim` and `scope-claim` support **dot notation** for nested JWT claims (e.g. `realm_access.roles`, `user.email`).
 
 ### Fallback user claims
 
@@ -122,6 +125,163 @@ opentmf:
     user-claim: email
     fallback-user-claims: client_id, azp, sub
 ```
+
+## Scopes
+
+Since 3.4.0 an access rule can demand scopes as well as roles. Endpoint A requires scope A, a client asks its identity provider for a token with scope A, and a token obtained for scope B is refused there.
+
+Two things to know before using it:
+
+- **Anything a rule names is required.** A rule with `roles` and `scopes` requires both; there is no mode in which one stands in for the other. A rule with `scopes` requires them from every token, whichever issuer minted it, and a token without scopes is refused.
+- **Some tokens never carry scopes.** A token that an application obtains for itself from Entra ID (client credentials) carries `roles` and no `scp` claim at all. An endpoint that such applications call must not name `scopes`; authorize it by `roles`. See [Which endpoints can name scopes](#which-endpoints-can-name-scopes).
+
+A configuration that uses none of the properties below behaves exactly as it did on 3.3.0: the same rules, the same answers, the same authorities.
+
+### Configuration
+
+```yaml
+opentmf:
+  security:
+    authorities-claim: groups
+    scope-claim: scope               # the claim that lists the token's scopes; unset = no scope is read
+    roles-match: any                 # default for every rule below; built-in: any
+    scopes-match: any                # default for every rule below; built-in: any
+    secure-endpoints:
+      - method: GET
+        path: /orders/**
+        roles: [read, admin]         # any one of the two, as before
+      - method: POST
+        path: /orders/import
+        scopes: [orders.import]      # a rule may name scopes alone
+      - method: POST
+        path: /orders
+        roles: [write, admin]
+        scopes: [orders.write]       # one of the roles AND the scope
+      - method: DELETE
+        path: /orders/*
+        roles: [write, auditor]
+        roles-match: all             # this rule wants both roles
+        scopes: [orders.write, orders.delete]
+        scopes-match: all            # this rule wants both scopes
+```
+
+| Property | Default | Meaning |
+|---|---|---|
+| `scope-claim` | *(unset)* | The claim carrying the token's scopes. Unset: the library reads no scope. |
+| `issuers[].scope-claim` | *(inherits `scope-claim`)* | The same, for one issuer. |
+| `roles-match` | `any` | Whether a rule's `roles` list is satisfied by `any` one of its roles or needs `all` of them, unless the rule says otherwise. |
+| `scopes-match` | `any` | The same for a rule's `scopes` list. |
+| `management.roles-match`, `management.scopes-match` | `any` | The same two defaults for the management-port rules, independent of the main-port values. |
+| `secure-endpoints[].scopes` | *(empty)* | The scopes the rule demands. |
+| `secure-endpoints[].roles-match` | *(inherits the section's)* | The override for one rule's `roles`. |
+| `secure-endpoints[].scopes-match` | *(inherits the section's)* | The override for one rule's `scopes`. |
+| `secure-endpoints[].roles` | *(empty)* | No longer mandatory when `scopes` is set. A rule must name at least one of the two. |
+
+From the environment the same properties are `OPENTMF_SECURITY_SCOPE_CLAIM`, `OPENTMF_SECURITY_ISSUERS_0_SCOPE_CLAIM`, `OPENTMF_SECURITY_ROLES_MATCH`, `OPENTMF_SECURITY_SECURE_ENDPOINTS_0_SCOPES_0` (or `..._SCOPES` with a comma-separated list) and `OPENTMF_SECURITY_SECURE_ENDPOINTS_0_SCOPES_MATCH`.
+
+### How a rule is decided
+
+| The rule names | The caller needs |
+|---|---|
+| `roles` only | the roles, by `roles-match` |
+| `scopes` only | the scopes, by `scopes-match` |
+| both | the roles by `roles-match` **and** the scopes by `scopes-match` |
+
+`any` asks for one entry of the list, `all` for every entry. The two lists of a rule are matched independently, so a rule can take any one of its roles and all of its scopes. The section's value is the default for every rule of that section, and a rule that sets its own value overrides it for that rule alone. `roles-match: all` also works on a rule that names no scopes.
+
+Setting `roles-match: all` as a section default tightens every rule of that section that lists more than one role: `roles: [read, admin]`, written to mean "either", then demands both.
+
+Matching is exact and case-sensitive, for roles and for scopes: `Orders.Read` does not satisfy `orders.read`. There are no wildcards and no hierarchy among scopes. A list is a set: naming an entry twice asks for nothing more.
+
+### Where the scopes come from
+
+The library reads scopes only from the claim named by `scope-claim`. There is no default, because there is no claim name every provider uses; decode a real token and copy the name of the claim verbatim.
+
+| Provider | Claim | Shape |
+|---|---|---|
+| Keycloak, RFC 9068 access tokens | `scope` | a space-delimited string |
+| Entra ID, a user's token | `scp` | a space-delimited string |
+| Okta | `scp` | an array |
+
+| Claim value | Scopes |
+|---|---|
+| a string | split on whitespace |
+| an array | one scope per element |
+| absent | none |
+| anything else | none, with a `WARN` naming the claim |
+
+In multi-issuer mode each issuer can name its own claim, with the same inheritance as `authorities-claim`: an entry without `scope-claim` takes the top-level value, and with neither set that issuer's tokens have no scopes.
+
+```yaml
+    issuers:
+      - name: entra
+        issuer: https://login.microsoftonline.com/<tenantId>/v2.0
+        jwk-set-uri: https://login.microsoftonline.com/<tenantId>/discovery/v2.0/keys
+        scope-claim: scp
+      - name: keycloak
+        issuer: https://keycloak.internal/realms/main
+        jwk-set-uri: https://keycloak.internal/realms/main/protocol/openid-connect/certs
+        scope-claim: scope
+```
+
+Once any issuer reads scopes, the startup line of each issuer says where its scopes come from:
+
+```
+Trusting JWT issuer 'entra' (https://login.microsoftonline.com/…/v2.0), roles from claim 'roles', scopes from claim 'scp', principal from claim 'oid', audience validation restricted to [api://…].
+Trusting JWT issuer 'keycloak' (https://keycloak.internal/realms/main), roles from claim 'groups', scopes not read (rules that name scopes refuse this issuer's tokens), principal from claim 'sub', audience validation disabled.
+Access rules of the main port: roles-match 'any' and scopes-match 'any' by default; rules naming scopes: 3 of 4, rules with their own roles-match: 1, with their own scopes-match: 1.
+```
+
+The last line is logged per port, and only when a rule of that port names scopes or asks for `all` of a list.
+
+### Scopes are not authorities
+
+The scopes of a token are **not** added to the caller's authorities. The authorities are the roles read from `authorities-claim`, with or without `scope-claim`; the library reads the scopes from the token only when it decides a rule that names `scopes`.
+
+- There is no `SCOPE_` prefix anywhere, in configuration or in code.
+- A scope called `admin` can never satisfy `roles: [admin]`, and a role called `orders.write` can never satisfy `scopes: [orders.write]`.
+- Application code that reads `Authentication#getAuthorities()` sees exactly what it saw before, even after `scope-claim` is set.
+
+Application code that wants the scopes reads the claim from the `Jwt`, as it reads any other claim.
+
+### Which endpoints can name scopes
+
+Because a rule that names scopes refuses every token without them, check what each kind of caller's token carries before adding `scopes` to an endpoint.
+
+- **A user's Entra token** (authorization code, on-behalf-of) carries `scp`, with the short scope names (`Orders.Read`), not the `api://<client-id>/Orders.Read` form the client requested. An endpoint that signed-in users call can name `scopes`.
+- **An application's own Entra token** (client credentials) carries `roles`, its application permissions, and **no `scp` at all**. An endpoint that applications call with their own token must **not** name `scopes`; authorize it by `roles`.
+- **One endpoint cannot serve both** kinds of Entra token if it names `scopes`. Leave `scopes` off that endpoint, or give the two kinds of caller different endpoints.
+
+This is not true of every provider: a Keycloak client-credentials token does carry `scope`, so machine-to-machine calls through Keycloak can be authorized by scope.
+
+### What a denial says
+
+Nothing new. The [HTTP-status matrix](#the-http-status-matrix) is unchanged: a request without a valid token answers `401`, and a token that fails a rule answers `403`, whether it lacked a role, a scope or both. The `403` is the one every denial already had, `WWW-Authenticate: Bearer error="insufficient_scope"` with Spring Security's generic description; it does not say which scope the endpoint requires or which scopes the token carries. A custom `AccessDeniedHandler` renders it as it renders any other denial, and receives the same exception type.
+
+The detail is in the server log at `DEBUG` (logger `org.opentmf.security.config.AccessRuleCheck`): the rule's method and path, what the rule requires and the configured name of the token's issuer. Configuration values only, never the token's own.
+
+### Startup checks
+
+Each of these is reachable only through the properties above; a configuration that started on 3.3.0 cannot trip one.
+
+| Condition | Answer |
+|---|---|
+| a rule names neither `roles` nor `scopes` | binding failure |
+| a `scopes` entry is blank or contains whitespace (`scopes: ["read write"]`) | binding failure: a scope is a single token (RFC 6749 section 3.3), so list each as its own entry |
+| a rule sets `scopes-match` and names no `scopes`, or sets `roles-match` and names no `roles` | binding failure: the setting has nothing to apply to |
+| a rule, main or management, names `scopes` and no trusted issuer has a `scope-claim` | startup failure: no token could ever satisfy the rule |
+
+Every message names the rule by its method and path. Two declarations are deliberately not failures: a section default with no rule to apply to, and a `scope-claim` with no rule that names scopes.
+
+### Upgrading
+
+No property is required and no answer changes. In particular, a service that trusts several issuers, each with its own `authorities-claim`, keeps every rule and every authority as it is.
+
+To start authorizing by scope in such a service, add `scope-claim` to each issuer whose tokens carry scopes (or once at the top level when the claim has the same name everywhere), then add `scopes` to the rules. An issuer left without a `scope-claim` is refused by every rule that names scopes, and its startup line says so.
+
+A service that used `authorities-claim: scope` to authorize by scope keeps working as before; that arrangement only ever worked for an array-shaped claim, and it replaced the roles. To move to this feature, point `authorities-claim` back at the roles claim, set `scope-claim`, and move the scope names from `roles` to `scopes`.
+
+On the servlet stack, Spring Security applies a `RoleHierarchy` or `AuthorizationManagerFactory` bean of the application to a rule that names only roles under `any`, as it always did. A rule that names scopes or asks for `all` compares the caller's authorities exactly as the token lists them, on both stacks.
 
 ## Signing keys
 
@@ -272,6 +432,8 @@ opentmf:
         roles: [write]
 ```
 
+Each entry may also name its own `scope-claim`; see [Scopes](#scopes).
+
 `jwk-set-uri` and `issuers` are mutually exclusive — configure exactly one, or the application fails to start. Everything documented elsewhere in this README (endpoint rules, management-port security, 401/403 customization) behaves identically in both modes.
 
 ### Normalization: authorization never forks per provider
@@ -298,6 +460,7 @@ These are the details that bite in practice:
 
 - **The issuer is tenant-specific and version-specific.** v2 emits `https://login.microsoftonline.com/{tenantId}/v2.0`, but an app registration left on token version 1 emits `https://sts.windows.net/{tenantId}/` instead. Pin v2 (`accessTokenAcceptedVersion: 2` in the app manifest) and copy the `iss` from a real decoded token rather than assuming.
 - **Prefer App Roles over group claims.** Group claims truncate into a pointer claim past roughly 200 memberships, at which point authorization silently degrades for exactly the most privileged users. App roles always arrive inline in `roles`, and naming them after the internal vocabulary (`read`, `write`, `admin`) makes the mapping an identity.
+- **Only a user's token carries scopes.** A delegated token has `scp`; a token an application obtained for itself (client credentials) has `roles` and no `scp`. A rule that names `scopes` therefore refuses every application token; see [Which endpoints can name scopes](#which-endpoints-can-name-scopes).
 - **`oid` is the stable principal**, `preferred_username` the readable one; `user-claim: oid` with `preferred_username` as a fallback gives stability without losing legibility in logs.
 
 ## Management-port security
@@ -319,7 +482,7 @@ If you scrape `/actuator/prometheus`, `/actuator/metrics`, or any other non-defa
 
 ### Customizing
 
-The management section mirrors the main-port property names — `blacklist`, `whitelist`, `allowed-endpoints`, `secure-endpoints`, `other-endpoints` — evaluated in the same order, so configuration knowledge transfers directly. The only difference is the default for `other-endpoints`: `authenticated` here vs `deny` on the main port.
+The management section mirrors the main-port property names — `blacklist`, `whitelist`, `allowed-endpoints`, `secure-endpoints`, `other-endpoints` — evaluated in the same order, so configuration knowledge transfers directly. The only difference is the default for `other-endpoints`: `authenticated` here vs `deny` on the main port. Its rules take `scopes`, `roles-match` and `scopes-match` like the main port's, and `management.roles-match` / `management.scopes-match` are this section's own defaults; see [Scopes](#scopes).
 
 ```yaml
 opentmf:
@@ -368,7 +531,8 @@ management:
 | `management.blacklist` | *(empty)* | Paths denied for all HTTP methods. Mirrors the main-port `blacklist`. |
 | `management.whitelist` | `/actuator/health`, `/actuator/health/**`, `/actuator/info` | Paths reachable without a JWT. Mirrors the main-port `whitelist`. |
 | `management.allowed-endpoints` | *(empty)* | Method-specific paths that bypass authentication. Mirrors the main-port `allowed-endpoints`. |
-| `management.secure-endpoints` | *(empty)* | Role-gated method-specific paths. Mirrors the main-port `secure-endpoints`. |
+| `management.secure-endpoints` | *(empty)* | Method-specific paths gated by roles, scopes or both. Mirrors the main-port `secure-endpoints`. |
+| `management.roles-match` / `management.scopes-match` | `any` | The defaults for this section's rules. Independent of the main-port values. |
 | `management.other-endpoints` | `authenticated` | Catch-all policy for unmatched requests: `allow` (permit anonymously), `deny` (reject), `authenticated` (require any valid JWT). The main port hard-codes `deny`; the management default is `authenticated` because actuator endpoints are well-known and most consumers want every exposed endpoint reachable with any valid JWT without enumerating each one. Set to `deny` for full main-port-style symmetry, or `allow` in trusted-network deployments. |
 
 ### Composing with Spring Boot's redaction
@@ -499,7 +663,7 @@ on both ports — and it is not configurable:
 | 1 | no handler serves the path | **404** — anonymous or authenticated |
 | 2 | the path is served, the HTTP method is not implemented on it — unknown method names (`PROPFIND`, `BREW`, …) included | **405**, with **no `Allow` header** |
 | 3 | path and method exist; no token, or an invalid one | **401** |
-| 4 | a valid token whose roles do not satisfy the rule | **403** |
+| 4 | a valid token whose roles or scopes do not satisfy the rule | **403** |
 
 ```
 GET  /nope                  -> 404   (with or without a token)

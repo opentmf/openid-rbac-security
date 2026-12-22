@@ -204,11 +204,8 @@ public class ServletSecurityAutoConfiguration {
 
   private void configureSecureEndpoints(
       AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry requests) {
-    openTmfSecurityProperties.getSecureEndpoints().forEach(endpoint -> {
-      for (HttpMethod method : EndpointRules.httpMethodsFor(endpoint)) {
-        requests.requestMatchers(method, endpoint.getPath()).hasAnyAuthority(endpoint.getRoles());
-      }
-    });
+    ServletAccessRules.register(requests, AccessRuleCheck.forMainPort(
+        openTmfSecurityProperties, servletJwtSupport.getTokenScopes()));
   }
 
   /**

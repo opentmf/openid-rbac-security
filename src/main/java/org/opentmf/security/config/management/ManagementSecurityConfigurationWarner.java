@@ -2,6 +2,7 @@ package org.opentmf.security.config.management;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.opentmf.security.model.Match;
 import org.opentmf.security.model.OpenTmfSecurityProperties;
 import org.opentmf.security.model.OpenTmfSecurityProperties.Management;
 import org.opentmf.security.model.OtherEndpoints;
@@ -94,6 +95,8 @@ public class ManagementSecurityConfigurationWarner {
         || !management.getBlacklist().isEmpty()
         || !management.getAllowedEndpoints().isEmpty()
         || !management.getSecureEndpoints().isEmpty()
-        || management.getOtherEndpoints() != OtherEndpoints.AUTHENTICATED;
+        || management.getOtherEndpoints() != OtherEndpoints.AUTHENTICATED
+        || management.getRolesMatch() != Match.ANY
+        || management.getScopesMatch() != Match.ANY;
   }
 }

@@ -83,6 +83,18 @@ public class IssuerProperties {
   private String authoritiesClaim;
 
   /**
+   * The claim carrying this issuer's scopes, read only to decide rules that name {@code scopes}.
+   * Falls back to the top-level {@code opentmf.security.scope-claim} when omitted; there is no
+   * further default, so with neither set no scope is read from this issuer's tokens and a rule
+   * that names scopes refuses them.
+   *
+   * <p>Decode a real token and copy the claim name verbatim: {@code scope} for Keycloak and
+   * RFC 9068 tokens, {@code scp} for Entra and Okta. An Entra token an application obtained for
+   * itself (client credentials) carries no {@code scp} at all.
+   */
+  private String scopeClaim;
+
+  /**
    * Accepted values of the {@code aud} claim. When empty (the default) the audience is not
    * validated; when set, a token is rejected unless its {@code aud} contains at least one of
    * these values.

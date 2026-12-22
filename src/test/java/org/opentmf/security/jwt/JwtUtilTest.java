@@ -259,6 +259,74 @@ class JwtUtilTest {
 
   // ================================ fixtures ================================
 
+  // ===================== extractScopes =====================
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("scopeClaims")
+  void extractScopes_readsEachShapeOfTheClaim(
+      String shape, Map<String, Object> claims, String claimName, List<String> expected) {
+    Jwt jwt = jwt(claims);
+
+    assertThat(JwtUtil.extractScopes(jwt, claimName)).containsExactlyElementsOf(expected);
+  }
+
+  static Stream<Arguments> scopeClaims() {
+    return Stream.of(
+        arguments("a space-delimited string", Map.of("scope", "orders.read orders.write"),
+            "scope", List.of("orders.read", "orders.write")),
+        arguments("a single scope", Map.of("scp", "Orders.Read"), "scp", List.of("Orders.Read")),
+        arguments("runs of spaces", Map.of("scope", "  a   b  "), "scope", List.of("a", "b")),
+        arguments("tabs and line breaks", Map.of("scope", "a\tb\nc"), "scope",
+            List.of("a", "b", "c")),
+        arguments("an empty string", Map.of("scope", ""), "scope", List.of()),
+        arguments("a blank string", Map.of("scope", "   "), "scope", List.of()),
+        arguments("an array", Map.of("scp", List.of("a", "b")), "scp", List.of("a", "b")),
+        arguments("an array element is one scope, never split",
+            Map.of("scp", List.of("a b", "c")), "scp", List.of("a b", "c")),
+        arguments("an array with blank and null elements",
+            Map.of("scp", Arrays.asList("a", " ", null, "", "b")), "scp", List.of("a", "b")),
+        arguments("a set", Map.of("scp", Set.of("only")), "scp", List.of("only")),
+        arguments("a repeated scope is one scope", Map.of("scope", "a b a"), "scope",
+            List.of("a", "b")),
+        arguments("a nested claim", Map.of("authz", Map.of("scope", "a b")), "authz.scope",
+            List.of("a", "b")),
+        arguments("an absent claim", Map.of("other", "x"), "scope", List.of()),
+        arguments("an absent nested claim", Map.of("authz", Map.of("other", "x")),
+            "authz.scope", List.of()),
+        arguments("a parent that is not an object", Map.of("authz", "flat"), "authz.scope",
+            List.of()),
+        arguments("a number", Map.of("scope", 42), "scope", List.of()),
+        arguments("an object", Map.of("scope", Map.of("a", "b")), "scope", List.of()));
+  }
+
+  @Test
+  void extractScopes_nullJwt_returnsNoScope() {
+    assertThat(JwtUtil.extractScopes(null, "scope")).isEmpty();
+  }
+
+  @ParameterizedTest
+  @NullAndEmptySource
+  @ValueSource(strings = {"   "})
+  void extractScopes_blankClaimName_returnsNoScope(String claimName) {
+    Jwt jwt = jwt(Map.of("scope", "a b"));
+
+    assertThat(JwtUtil.extractScopes(jwt, claimName)).isEmpty();
+  }
+
+  @Test
+  void extractScopes_isCaseSensitive_andKeepsTheTokensSpelling() {
+    Jwt jwt = jwt(Map.of("scp", "Orders.Read orders.read"));
+
+    assertThat(JwtUtil.extractScopes(jwt, "scp")).containsExactly("Orders.Read", "orders.read");
+  }
+
+  @Test
+  void extractScopes_resultCannotBeModified() {
+    Set<String> scopes = JwtUtil.extractScopes(jwt(Map.of("scope", "a b")), "scope");
+
+    assertThatThrownBy(() -> scopes.add("c")).isInstanceOf(UnsupportedOperationException.class);
+  }
+
   private static Jwt jwt(Map<String, Object> claims) {
     return Jwt.withTokenValue("test-token")
         .header("alg", "RS256")

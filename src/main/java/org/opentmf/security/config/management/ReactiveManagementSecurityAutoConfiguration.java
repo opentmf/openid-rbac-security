@@ -3,8 +3,10 @@ package org.opentmf.security.config.management;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.opentmf.security.config.AccessRuleCheck;
 import org.opentmf.security.config.EndpointRules;
 import org.opentmf.security.config.OptionsServerAccessDeniedHandler;
+import org.opentmf.security.config.ReactiveAccessRules;
 import org.opentmf.security.config.ReactiveHttpStatusMatrixFilter;
 import org.opentmf.security.config.ReactiveJwtSupport;
 import org.opentmf.security.config.ReactiveSupportedMethodsResolver;
@@ -134,11 +136,8 @@ public class ReactiveManagementSecurityAutoConfiguration {
         exchanges.pathMatchers(method, endpoint.getPath()).permitAll();
       }
     });
-    management.getSecureEndpoints().forEach(endpoint -> {
-      for (HttpMethod method : EndpointRules.httpMethodsFor(endpoint)) {
-        exchanges.pathMatchers(method, endpoint.getPath()).hasAnyAuthority(endpoint.getRoles());
-      }
-    });
+    ReactiveAccessRules.register(exchanges, AccessRuleCheck.forManagementPort(
+        management, reactiveJwtSupport.getTokenScopes()));
     OtherEndpoints policy = management.getOtherEndpoints();
     switch (policy) {
       case ALLOW -> exchanges.anyExchange().permitAll();

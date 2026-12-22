@@ -13,6 +13,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opentmf.security.model.EndpointMethod;
+import org.opentmf.security.model.Match;
 import org.opentmf.security.model.OpenTmfSecurityProperties;
 import org.opentmf.security.model.OpenTmfSecurityProperties.Management;
 import org.opentmf.security.model.SecureEndpoint;
@@ -51,6 +52,25 @@ class ManagementSecurityConfigurationWarnerTest {
     List<ILoggingEvent> warnings = warningEvents();
     assertEquals(1, warnings.size());
     assertTrue(warnings.get(0).getFormattedMessage()
+        .contains(ManagementSecurityConfigurationWarner.SAME_PORT_BLOCK_IGNORED_WARNING));
+  }
+
+  /** A match default is part of the block too: set alone on a shared port, it is ignored. */
+  @Test
+  void checkConfiguration_managementPortUnsetWithOnlyAMatchDefault_emitsIgnoredWarning() {
+    OpenTmfSecurityProperties rolesMatch = new OpenTmfSecurityProperties();
+    rolesMatch.getManagement().setRolesMatch(Match.ALL);
+    OpenTmfSecurityProperties scopesMatch = new OpenTmfSecurityProperties();
+    scopesMatch.getManagement().setScopesMatch(Match.ALL);
+
+    new ManagementSecurityConfigurationWarner(environment(Map.of()), rolesMatch)
+        .checkConfiguration();
+    new ManagementSecurityConfigurationWarner(environment(Map.of()), scopesMatch)
+        .checkConfiguration();
+
+    List<ILoggingEvent> warnings = warningEvents();
+    assertEquals(2, warnings.size());
+    assertTrue(warnings.get(1).getFormattedMessage()
         .contains(ManagementSecurityConfigurationWarner.SAME_PORT_BLOCK_IGNORED_WARNING));
   }
 
