@@ -1,12 +1,12 @@
 token:
   client-id: backend_clients
-  client-secret: GNkhosQwnEi8CBSNRlvpRX7K0vCIRoTq
+  client-secret: backend-clients-test-secret
   users:
     read:
-      username: reader@pia-team.com
+      username: reader@example.com
       password: reader
     write:
-      username: writer@pia-team.com
+      username: writer@example.com
       password: writer
 
 server:
