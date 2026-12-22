@@ -49,8 +49,8 @@ import org.springframework.web.client.RestTemplate;
 class ServletMultiIssuerIT {
 
   static final TestIssuer ALPHA = TestIssuer.create("alpha", "https://alpha.example.test/v2.0");
-  static final TestIssuer BETA = TestIssuer.create("beta", "https://beta.example.test/realms/dnms");
-  static final String BETA_AUDIENCE = "dnms-catalog";
+  static final TestIssuer BETA = TestIssuer.create("beta", "https://beta.example.test/realms/main");
+  static final String BETA_AUDIENCE = "catalog-api";
 
   private static final ResponseErrorHandler NEVER_ERROR = response -> false;
 

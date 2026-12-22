@@ -57,7 +57,7 @@ class OpenTmfSecurityPropertiesValidationTest {
     OpenTmfSecurityProperties properties = new OpenTmfSecurityProperties();
     properties.setIssuers(List.of(
         issuer("entra", "https://login.microsoftonline.com/tenant/v2.0"),
-        issuer("keycloak", "https://keycloak.test/realms/dnms")));
+        issuer("keycloak", "https://keycloak.test/realms/main")));
 
     assertThat(validator.validate(properties)).isEmpty();
   }
@@ -82,8 +82,8 @@ class OpenTmfSecurityPropertiesValidationTest {
   void duplicateIssuerValue_isRejected() {
     OpenTmfSecurityProperties properties = new OpenTmfSecurityProperties();
     properties.setIssuers(List.of(
-        issuer("first", "https://same.test/realms/dnms"),
-        issuer("second", "https://same.test/realms/dnms")));
+        issuer("first", "https://same.test/realms/main"),
+        issuer("second", "https://same.test/realms/main")));
 
     assertThat(messages(properties)).anyMatch(message -> message.contains("issuer must be unique"));
   }
@@ -92,8 +92,8 @@ class OpenTmfSecurityPropertiesValidationTest {
   void duplicateIssuerName_isRejected() {
     OpenTmfSecurityProperties properties = new OpenTmfSecurityProperties();
     properties.setIssuers(List.of(
-        issuer("same-name", "https://one.test/realms/dnms"),
-        issuer("same-name", "https://two.test/realms/dnms")));
+        issuer("same-name", "https://one.test/realms/main"),
+        issuer("same-name", "https://two.test/realms/main")));
 
     assertThat(messages(properties)).anyMatch(message -> message.contains("name must be unique"));
   }
@@ -102,8 +102,8 @@ class OpenTmfSecurityPropertiesValidationTest {
   void blankIssuerNames_doNotCountAsDuplicates() {
     OpenTmfSecurityProperties properties = new OpenTmfSecurityProperties();
     properties.setIssuers(List.of(
-        issuer(null, "https://one.test/realms/dnms"),
-        issuer(null, "https://two.test/realms/dnms")));
+        issuer(null, "https://one.test/realms/main"),
+        issuer(null, "https://two.test/realms/main")));
 
     assertThat(validator.validate(properties)).isEmpty();
   }
