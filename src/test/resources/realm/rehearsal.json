@@ -454,13 +454,13 @@
   "webAuthnPolicyPasswordlessExtraOrigins" : [ ],
   "users" : [ {
     "id" : "84563a0e-a0dc-4de8-89f1-6ebe9f6facf3",
-    "username" : "gokhan.demir@pia-team.com",
-    "firstName" : "Gökhan",
-    "lastName" : "Demir",
-    "email" : "gokhan.demir@pia-team.com",
+    "username" : "admin@example.com",
+    "firstName" : "Admin",
+    "lastName" : "Admin",
+    "email" : "admin@example.com",
     "emailVerified" : true,
     "attributes" : {
-      "organizationId" : [ "VF-VGE" ]
+      "organizationId" : [ "ORG-1" ]
     },
     "createdTimestamp" : 1714896375170,
     "enabled" : true,
@@ -470,7 +470,7 @@
       "type" : "password",
       "userLabel" : "My password",
       "createdDate" : 1714896589397,
-      "secretData" : "{\"value\":\"c+o7SCkRA6iG0Fqozrw9rL2nU3X66va/zcDo5ymng0fuqjo8cjQHA1ntsJ++dDitOhAH8lKkQ2jHsyrh7GoBtQ==\",\"salt\":\"Z7DnMwk6n3gdfEw0dQaXaw==\",\"additionalParameters\":{}}",
+      "secretData" : "{\"value\":\"0x9EY413nXwFHNEk0iSjSV8RdRlfi7YNci8wU2ZdLOCXJ/QjtQu6lnN9ZyNuu3aQc1I/WAWl4iGeYPCQERgcUw==\",\"salt\":\"L62n279HZ5gpVLhApdkO2g==\",\"additionalParameters\":{}}",
       "credentialData" : "{\"hashIterations\":210000,\"algorithm\":\"pbkdf2-sha512\",\"additionalParameters\":{}}"
     } ],
     "disableableCredentialTypes" : [ ],
@@ -480,10 +480,10 @@
     "groups" : [ "/ENTERPRISE-GUI/ADMIN_ALL", "/camunda-admin" ]
   }, {
     "id" : "a6d5a538-62c6-4dba-a28a-2cd380381c2c",
-    "username" : "reader@pia-team.com",
+    "username" : "reader@example.com",
     "firstName" : "Reader",
     "lastName" : "Reader",
-    "email" : "reader@pia-team.com",
+    "email" : "reader@example.com",
     "emailVerified" : true,
     "createdTimestamp" : 1725452810353,
     "enabled" : true,
@@ -537,10 +537,10 @@
     "groups" : [ ]
   }, {
     "id" : "a03138a7-3793-41a5-9721-2c6cc0291db2",
-    "username" : "writer@pia-team.com",
+    "username" : "writer@example.com",
     "firstName" : "Writer",
     "lastName" : "Writer",
-    "email" : "writer@pia-team.com",
+    "email" : "writer@example.com",
     "emailVerified" : true,
     "createdTimestamp" : 1725452849051,
     "enabled" : true,
@@ -558,32 +558,6 @@
     "realmRoles" : [ "default-roles-rehearsal-realm" ],
     "notBefore" : 0,
     "groups" : [ "/write" ]
-  }, {
-    "id" : "76fec37d-eaf5-4f32-a1d0-5dc8cea6e4ba",
-    "username" : "yusuf.bozkurt@pia-team.com",
-    "firstName" : "Yusuf",
-    "lastName" : "Bozkurt",
-    "email" : "yusuf.bozkurt@pia-team.com",
-    "emailVerified" : true,
-    "attributes" : {
-      "organizationId" : [ "VF-VGE" ]
-    },
-    "createdTimestamp" : 1714896865842,
-    "enabled" : true,
-    "totp" : false,
-    "credentials" : [ {
-      "id" : "d4735654-2c6c-42d8-ab4f-b037995685b5",
-      "type" : "password",
-      "userLabel" : "My password",
-      "createdDate" : 1714896891500,
-      "secretData" : "{\"value\":\"7Q/65hTazTs7Bl+78hl3ew0bA5xgNTbIieVwyeS1c2StW/Vjde9PH8b6Kukm1ssCMXUgpuQT8qxQWIV83gY3Mw==\",\"salt\":\"Jf6GpxkgzBFLYgz1kiyDxg==\",\"additionalParameters\":{}}",
-      "credentialData" : "{\"hashIterations\":210000,\"algorithm\":\"pbkdf2-sha512\",\"additionalParameters\":{}}"
-    } ],
-    "disableableCredentialTypes" : [ ],
-    "requiredActions" : [ ],
-    "realmRoles" : [ "default-roles-rehearsal-realm", "offline_access", "uma_authorization" ],
-    "notBefore" : 0,
-    "groups" : [ "/ENTERPRISE-GUI/ADMIN_ALL", "/camunda-admin" ]
   } ],
   "scopeMappings" : [ {
     "clientScope" : "offline_access",
@@ -704,7 +678,7 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
-    "secret" : "GNkhosQwnEi8CBSNRlvpRX7K0vCIRoTq",
+    "secret" : "backend-clients-test-secret",
     "redirectUris" : [ "" ],
     "webOrigins" : [ "" ],
     "notBefore" : 0,
@@ -866,7 +840,7 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
-    "secret" : "uISRPaReYIC5RKEvyVk2SlLIqYKDsQ38",
+    "secret" : "camunda-identity-service-test-secret",
     "redirectUris" : [ "http://localhost:8000/login" ],
     "webOrigins" : [ "http://localhost:8000" ],
     "notBefore" : 0,
@@ -958,7 +932,7 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
-    "secret" : "EAFXXBrrvjIlxr6nj4sH5mZzCCABdf2s",
+    "secret" : "frontend-clients-test-secret",
     "redirectUris" : [ "*" ],
     "webOrigins" : [ "*" ],
     "notBefore" : 0,
@@ -1683,49 +1657,6 @@
       "subComponents" : { },
       "config" : {
         "kc.user.profile.config" : [ "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}],\"unmanagedAttributePolicy\":\"ENABLED\"}" ]
-      }
-    } ],
-    "org.keycloak.keys.KeyProvider" : [ {
-      "id" : "dbb6ae41-01ec-42a5-92aa-8bdd8549cbfd",
-      "name" : "aes-generated",
-      "providerId" : "aes-generated",
-      "subComponents" : { },
-      "config" : {
-        "kid" : [ "aa6d8eb9-f697-4497-b32f-f952d590c74f" ],
-        "secret" : [ "jDD_bOv0ATXn2LuRBNKx5w" ],
-        "priority" : [ "100" ]
-      }
-    }, {
-      "id" : "f38f0459-2b4d-4b4b-915f-0224cdac11c4",
-      "name" : "rsa-enc-generated",
-      "providerId" : "rsa-enc-generated",
-      "subComponents" : { },
-      "config" : {
-        "privateKey" : [ "MIIEogIBAAKCAQEA1+o2cDJSP9J8puiU19KFIq4ttQmr49sk8aa5SUGq9qthf7MfFMMpXf3uNtkyUpNvJk00eqR0yPVZortDJpONpWQ6teygi6k8GzmjSxRIqvQJnuVhJ9tU3Uvj3pmvj8gjH6ypYtlpuEKdSi/RW72fjY8LNAwJ3nBpBZ/xPYMAwZcyLsLi/BAMg+EDqpQZMkSqaK2MwXywJs0cL7HaXzrCdc5FevPGy+LckoSxv7S597My+6Xphun3yRKhtXFBkIoE007DatsxJO/lMkNsRe07ERLTX46BlfAPQPOwgRpgVTZGrRZ6q7GDkavO5rYG2IITVDS7rJJxmZ3sS/Y3qCDkiwIDAQABAoIBAEo0AO+AK8opUZOfHQArJnwrtiOgpkVRnBm8fbMScWoCrihP69+bzsyxpzuMW4ILj0hvghigCk7CG0MU7lgEn8p2bsL1BpvY1oJYxajY2Lx/0AqetEwZUcoX+cEXukFEu+V31mLVa0LbCelkE6Rev8XLokMJ3B5pLX60YBkOu6TL6rl2krkqA0DoQR4vx5lLEOgRfr7g4zRF2PZMo4mp1Jf24v1AfEYBLemO0qVj9ZRcKvy3Gf+sDB0whW62ump3p/BWHAdFCMGDmRv+MXc5eKdIlMmBY636l5mfJWzERx41cIM81m2l7NLZRvVafoBTdh9UA+hffaWuNZ6Xoj1RprkCgYEA9mO5UrgnaPSLdBNNewbYKZvWBihudB502s00Sza57iC2XrJzou0b2d2a8+dM0+xD9C5v9FfSZW3D8xjr+tAT7TckJghjBOwSpLAafpEq9nJwmVTpdXyXg9PExJPS+hjfuMCI+7zYzzeZz5H1o2A8kYdBwmMzsohdzX8VETMb4UcCgYEA4FYwmqsVFlMtwZ6nVb5ejfjV8q+QlKcYZczcCV0c7eiZESqBayRPdlZt3vDwQj5KJGkkYKdPuRQXVUsgLy0ZJYLL8SBOacZnLFl6GbYLQGTsz4c/+i6HgMYjQmbPK2BOP7eYA2lS/78DE2hr03OFWHyrGlXBMyXknov8ufe4ZJ0CgYAJa+LIQPZw0vkKJTrPO4HEhYr3jVA77HY3b6VSQvN1IZcXo+c8EakA+bJVJUEQ0XX/vk7Vnw4ShtH5V7ieTJqWdYdSVPvEUmqcFYfN0ys7ZUDc/Bw5O9xnVA+wHJ7ypUTYwbP7PEtmERA2mbQ03Rcz0WI4VqbBaul7VCKwF643PQKBgDICxN8WGKNbc63gQomY4Ndhi8CIZwDcp1G6c6sauOJIoibzhNpvw88rwV6b89OwszKexd9OLTWjRvhawRgDQ8HbAMAGZbSq6EE4yUGGFcgLN8ej7R1G1ipdAWtCJBkVZRxLP3YzOq+M05C2DKOc8zMgx7wdNe7DGc5GgtaqZM75AoGAZilvBYrrE+ZBEKCgKuYfXOEn3/ZQW6kAb3phJxwtfrOS2ymuMSaypxXf1y4qlrUiql5Y7OuUHPml/WhnDTEI9VigZv+0fNp3MY2SZ3nTSVvPwmluWNzF4Sf47Bv1TSZhnqopXZnRlZJA/DsRRnq+HASum5H4ELjF78Lba24xTzk=" ],
-        "certificate" : [ "MIICrTCCAZUCBgGPR8ea5TANBgkqhkiG9w0BAQsFADAaMRgwFgYDVQQDDA9yZWhlYXJzYWwtcmVhbG0wHhcNMjQwNTA1MDgwMTU0WhcNMzQwNTA1MDgwMzM0WjAaMRgwFgYDVQQDDA9yZWhlYXJzYWwtcmVhbG0wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDX6jZwMlI/0nym6JTX0oUiri21Cavj2yTxprlJQar2q2F/sx8Uwyld/e422TJSk28mTTR6pHTI9Vmiu0Mmk42lZDq17KCLqTwbOaNLFEiq9Ame5WEn21TdS+Pema+PyCMfrKli2Wm4Qp1KL9FbvZ+Njws0DAnecGkFn/E9gwDBlzIuwuL8EAyD4QOqlBkyRKporYzBfLAmzRwvsdpfOsJ1zkV688bL4tyShLG/tLn3szL7pemG6ffJEqG1cUGQigTTTsNq2zEk7+UyQ2xF7TsREtNfjoGV8A9A87CBGmBVNkatFnqrsYORq87mtgbYghNUNLusknGZnexL9jeoIOSLAgMBAAEwDQYJKoZIhvcNAQELBQADggEBAEkt10u/SJSr6WtagxyJrhnRLAkahPSGVwlpxUHsr1t51vRg2Pwxu5rK2T3ZFIAYrQQVOLHE5712Y3BKkk5laRV2O2SqjE2I3RD+6eZqiTH6bMxHMz3CXI0uGekKVdDY1LPZDmp+9s3pfEAKbKRTaMIH4lrfDDczwf5Huh/keAilDdoDPtzKsSOz/2VCtqB9wlrPZP88/+itH0eqgtNZIhs72utcOI3oJ5K6IvZOhHHXLMTcE6mgOYccLSlMTN55S0zIFl9eAcn6E9JoYHUPsI9xB5MBmPmhoF6ZbaXVJaCmcclsAPrLF+g7dR6bXRr1jDcIE8iVoW2IlbVdumwbWmE=" ],
-        "priority" : [ "100" ],
-        "algorithm" : [ "RSA-OAEP" ]
-      }
-    }, {
-      "id" : "1d253084-758b-4016-b35f-cdb2d54a80a4",
-      "name" : "rsa-generated",
-      "providerId" : "rsa-generated",
-      "subComponents" : { },
-      "config" : {
-        "privateKey" : [ "MIIEowIBAAKCAQEAnHv18skw+vGcCACZE5gM6f1eaosP7466gnNYlzlPFtvTUrYvJCqsDpsRopbwTQCCo6GHdUteUqbPg3MfkBjnTCpTW0NJ3OeQfk5z/QJdqIUd/MHyvumL/oEQmuDv1I1lZYlkR/U+0Ok4b9xlkOAxrUc5hCdHpqvOHWX416+CKmyueqo5JTkfVv+seIOqKKQAeq/ACQENw3Bfs7ZsemWtO8pWxyrBC/m1TpAM+M/Bv/hcpYUyHZDNIP9m7OOPLcxbgvf9oVNZTJ/Xw8I2Plu1wRly8cMU1S6dbeWe5lxWuiM3MjABOfifM79N5HFDVQVrJrZ1IjCH5bOWxKg3DTjJcwIDAQABAoIBAAcTJ6yBYiCGWeqWtFUJc9QEa4dfoCnRhycstd2obqX27Ff5+qmk8EB8zFBQiK7CjiV9wRURgkM0XX9w7gViytpLs5cVtLozEfpT67SNrdRXqGJsFmCBSJ4KEcke0FkIx4POsWT7doqVcMLF8SWarURLSxNpfzjO3bPAj36Y5carLyLp/8jqE0oj4isDE4lsK+XL8W25cMBv0JJUu6jmge4UPIXdDGo4IlkKaL0WyHfGR1qWQD0n8UMYPvBIK93QcdCGH4McH4IBmV3Bi1u38mF/d9J2ArsdxeqDOLbq/FIHlKlPt0nCaFyYxuVqYNoDSxvgGJvZH6Owan+UL4RObzECgYEAygtT5cZ7edXURJ45iDcEqISeb/jTjDLZW/7JYNOWFnsdaP3iuBuN4j/UP+Zcj+uSWcaI3OnaTRKucHgYW5wVWY0RyxhLSjFr/S8uL5JH78NTS+hNvHzr7ZdBOuPG3pT2mrqqD5RBuQbZ9xF/LlDYo8kwpNwIUBF6eDo5XjgAhKkCgYEAxkXwvx30JYd2M1TIOkPmP9vQ7RQp1hLUnb5RLsLgR00lUSLqAkNnMkEJ7LzImFZHJ9yDpglGfbhOMfCB7B5YbtNucgSzKXJerO5au9P3mUjeJMv08JGV+P5frxQmFJzCR+REULtBCmBKjlykTMvUjhF5VI48pwpj9Pu6sm3kErsCgYEAsgD24opSwM1V3Tp1P4ARd5KXr9jOMEegXj+EFe1z3syK5bRAaanFAB7yFXYT+Kw33SZf8BmLvbmGvAnik9tYp/P0SDVYJ76RAJfvnfPHswIoQckhq713cnR/AK4qyHD/LuTj7SPWH3hc0iK1JQ4PP4WCeMxt+nTbrE7Hui2mrzkCgYBFVpo9y/Tg1wGwK9sl/S7dcDsdXerPkaBHVhI//yi95q3BNSuPBRFm0rXs04x3Md0KhKSJgT7konq+HjThZS9Z+pjqSNh7CyMu6OBURWmWcpQ1XBpZsyA2hobhzHMQzE1pJNv7O7EgNtJ7/Mv8i1/XGydKOb/eTtTsDMias7GKFwKBgFoOhWlLcfJrBxrLlugUqLxav17Xx97z+I6cudlPwoXtxPFxMWeK1bykn4Hr0pizUciSGVje/Y5s8s5grPCfoyg0lqxr4nIFf81nrcxsIMw2mzFLGLMoOmK0QdQxjdPVHClOe+qpzi1mdUTZx2JhclEzXoAE1bsCYvP1P62wgrdI" ],
-        "certificate" : [ "MIICrTCCAZUCBgGPR8ebQjANBgkqhkiG9w0BAQsFADAaMRgwFgYDVQQDDA9yZWhlYXJzYWwtcmVhbG0wHhcNMjQwNTA1MDgwMTU0WhcNMzQwNTA1MDgwMzM0WjAaMRgwFgYDVQQDDA9yZWhlYXJzYWwtcmVhbG0wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQCce/XyyTD68ZwIAJkTmAzp/V5qiw/vjrqCc1iXOU8W29NSti8kKqwOmxGilvBNAIKjoYd1S15Sps+Dcx+QGOdMKlNbQ0nc55B+TnP9Al2ohR38wfK+6Yv+gRCa4O/UjWVliWRH9T7Q6Thv3GWQ4DGtRzmEJ0emq84dZfjXr4IqbK56qjklOR9W/6x4g6oopAB6r8AJAQ3DcF+ztmx6Za07ylbHKsEL+bVOkAz4z8G/+FylhTIdkM0g/2bs448tzFuC9/2hU1lMn9fDwjY+W7XBGXLxwxTVLp1t5Z7mXFa6IzcyMAE5+J8zv03kcUNVBWsmtnUiMIfls5bEqDcNOMlzAgMBAAEwDQYJKoZIhvcNAQELBQADggEBADsAb5fUZ+XEZsKt6Yp/iAmW8FvqGtj0ihKAC8FGEQTrltff1aHwUxkY9I8kANhtE83xu5mea7OzfIeJavbHjXlySsGtlAeI3Bk6H2jPErbElgCP9jTLa5plsWJ1hQOwHnRtVUBpkfcaITw8bR9DIDJ8fmZO/bnRc1UuKewxdl3hcmnZ80xp4gmcVXQu79IfvEAKEUZO2Cnb6WPy8C57eRBHMnk9/25v08sAmbniLO0LHqzPDUmqDYpiCFFpuz98NAFPrV5+uDLqYZ3g9cdomu4++o9/4HiZp+woKpjnrpFfaw0z97nhLdXTzbjn1COPydXS7JepQnrM1tsIx4Owkdo=" ],
-        "priority" : [ "100" ]
-      }
-    }, {
-      "id" : "4115b89f-f05c-40ff-a509-8ed344739275",
-      "name" : "hmac-generated-hs512",
-      "providerId" : "hmac-generated",
-      "subComponents" : { },
-      "config" : {
-        "kid" : [ "f8ae5f91-20d8-471f-8e77-a5a6f61c4fff" ],
-        "secret" : [ "a6ZJgx2cwHAHzaS7YvTH_uQ8tgV3T1t3PiL5IefDKVZRfDzt_N3WuXUHMZm-XkVGjKFIFY8NpLe3D5VJW41-Yc7hIHqFDsMjIAyz0HQUU-4x8bo5uoHJBDNuVKSsQpiLcb5dFQE3035jso1C8LAIjJrBZplITjQ-z0QkZbWE4Z8" ],
-        "priority" : [ "100" ],
-        "algorithm" : [ "HS512" ]
       }
     } ]
   },

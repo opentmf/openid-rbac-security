@@ -4,9 +4,9 @@
       "kty": "RSA",
       "e": "AQAB",
       "use": "sig",
-      "kid": "NTAxZmMxNDMyZDg3MTU1ZGM0MzEzODJhZWI4NDNlZDU1OGFkNjFiMQ",
+      "kid": "opentmf-test-key",
       "alg": "RS256",
-      "n": "luZFdW1ynitztkWLC6xKegbRWxky-5P0p4ShYEOkHs30QI2VCuR6Qo4Bz5rTgLBrky03W1GAVrZxuvKRGj9V9-PmjdGtau4CTXu9pLLcqnruaczoSdvBYA3lS9a7zgFU0-s6kMl2EhB-rk7gXluEep7lIOenzfl2f6IoTKa2fVgVd3YKiSGsyL4tztS70vmmX121qm0sTJdKWP4HxXyqK9neolXI9fYyHOYILVNZ69z_73OOVhkh_mvTmWZLM7GM6sApmyLX6OXUp8z0pkY-vT_9-zRxxQs7GurC4_C1nK3rI_0ySUgGEafO1atNjYmlFN-M3tZX6nEcA6g94IavyQ"
+      "n": "uvpYIf6848nhX0-4fiHoC1MMTZSq5s8boCxoTXmsRNRRd5IoFE6a9GpEQsJmyw5W2Exe1kHYePySBQNctNt6J6KISrSMj-AVp-K9ACR_min954w_lbb7KTGPYBxnkNiOjIW5w1HlYV99UI6oo1dwP01WZTJZS1Df9uDVtP8IOBkPGfJXcmZy-FS8xNLl3yb1rd_6KixmpsDngiUf-_s8u_dp5LXgH2uVxX9pIGQmhFKesiC69SuUXTgzfy7bR_DD83coTGFDKqRd7Ac5BHWqGgm9EKdcSw1Vg_EyG8OHgUgA2zcAUSCy_qUaTVuGo-7DqWW1mN9xfdtstWGttPfUow"
     }
   ]
 }
