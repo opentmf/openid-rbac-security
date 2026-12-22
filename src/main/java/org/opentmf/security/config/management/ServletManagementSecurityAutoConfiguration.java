@@ -7,8 +7,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.opentmf.security.config.AccessRuleCheck;
 import org.opentmf.security.config.EndpointRules;
 import org.opentmf.security.config.OptionsAccessDeniedHandler;
+import org.opentmf.security.config.ServletAccessRules;
 import org.opentmf.security.config.ServletErrorRenderer;
 import org.opentmf.security.config.ServletHttpStatusMatrixFilter;
 import org.opentmf.security.config.ServletJwtAutoConfiguration;
@@ -204,11 +206,8 @@ public class ServletManagementSecurityAutoConfiguration {
         requests.requestMatchers(method, endpoint.getPath()).permitAll();
       }
     });
-    management.getSecureEndpoints().forEach(endpoint -> {
-      for (HttpMethod method : EndpointRules.httpMethodsFor(endpoint)) {
-        requests.requestMatchers(method, endpoint.getPath()).hasAnyAuthority(endpoint.getRoles());
-      }
-    });
+    ServletAccessRules.register(requests, AccessRuleCheck.forManagementPort(
+        management, servletJwtSupport.getTokenScopes()));
     OtherEndpoints policy = management.getOtherEndpoints();
     switch (policy) {
       case ALLOW -> requests.anyRequest().permitAll();

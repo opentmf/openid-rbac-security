@@ -46,9 +46,25 @@ public class OpenTmfSecurityProperties {
       List.of("allowed-endpoints", "secure-endpoints");
 
   /**
-   * The list of httpMethod, path and necessary roles in terms of anyMatch.
+   * The list of httpMethod, path and what a caller needs there: roles, scopes or both.
    */
   private List<@Valid SecureEndpoint> secureEndpoints = new ArrayList<>();
+
+  /**
+   * Whether a rule's {@code roles} list is satisfied by {@code any} one of its roles or needs
+   * {@code all} of them, for every main-port rule that does not set its own {@code roles-match}.
+   * Defaults to {@link Match#ANY}, which is what every rule did before this property existed.
+   * Setting {@link Match#ALL} here tightens every rule of this section that lists more than one
+   * role.
+   */
+  private Match rolesMatch = Match.ANY;
+
+  /**
+   * Whether a rule's {@code scopes} list is satisfied by {@code any} one of its scopes or needs
+   * {@code all} of them, for every main-port rule that does not set its own
+   * {@code scopes-match}. Defaults to {@link Match#ANY}.
+   */
+  private Match scopesMatch = Match.ANY;
 
   /**
    * The list of http method - path duos that will bypass security.
@@ -125,6 +141,18 @@ public class OpenTmfSecurityProperties {
    * specified.
    */
   private String authoritiesClaim;
+
+  /**
+   * The claim in the JWT carrying the token's scopes, read only to decide rules that name
+   * {@code scopes}. Unset by default: the library then reads no scope at all. The value is a
+   * space-delimited string ({@code scope} of Keycloak and RFC 9068 tokens, {@code scp} of Entra
+   * user tokens) or an array (Okta's {@code scp}). In multi-issuer mode this is the default
+   * inherited by entries that do not set their own {@link IssuerProperties#getScopeClaim()}.
+   *
+   * <p>Scopes never become authorities: the authorities of a caller are the roles read from
+   * {@link #getAuthoritiesClaim()}, with or without this property.
+   */
+  private String scopeClaim;
 
   /**
    * Authorization policy applied to any main-port request not matched by {@link #blacklist},
@@ -227,11 +255,25 @@ public class OpenTmfSecurityProperties {
     private List<@Valid Endpoint> allowedEndpoints = new ArrayList<>();
 
     /**
-     * Method-specific paths on the management port that require specific authorities.
+     * Method-specific paths on the management port that require roles, scopes or both.
      * Mirrors the main-port {@code secure-endpoints} model. Evaluated after
      * {@link #allowedEndpoints}.
      */
     private List<@Valid SecureEndpoint> secureEndpoints = new ArrayList<>();
+
+    /**
+     * The management-port twin of {@code opentmf.security.roles-match}: the default for every
+     * management-port rule that does not set its own. Independent of the main-port value.
+     * Defaults to {@link Match#ANY}.
+     */
+    private Match rolesMatch = Match.ANY;
+
+    /**
+     * The management-port twin of {@code opentmf.security.scopes-match}: the default for every
+     * management-port rule that does not set its own. Independent of the main-port value.
+     * Defaults to {@link Match#ANY}.
+     */
+    private Match scopesMatch = Match.ANY;
 
     /**
      * Authorization policy applied to any management-port request not matched by

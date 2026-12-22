@@ -30,6 +30,14 @@ public final class CommonConfig {
   }
 
   /**
+   * The scope claim has no default: there is no claim name every provider uses, so the library
+   * reads scopes only from a claim the deployer named. A blank value is the same as none.
+   */
+  public static String scopeClaimName(String configuredScopeClaimName) {
+    return StringUtils.hasText(configuredScopeClaimName) ? configuredScopeClaimName.trim() : null;
+  }
+
+  /**
    * Flattens the configuration into the list of issuers to trust. An empty
    * {@code opentmf.security.issuers} yields a single entry built from the legacy top-level
    * properties, with no issuer pinned — preserving pre-2.3.0 behavior exactly. Otherwise each
@@ -45,7 +53,8 @@ public final class CommonConfig {
           fallbackUserClaims(properties.getFallbackUserClaims()),
           authoritiesClaimName(properties.getAuthoritiesClaim()),
           List.of(),
-          properties.getJwks().getProxy()));
+          properties.getJwks().getProxy(),
+          scopeClaimName(properties.getScopeClaim())));
     }
     return properties.getIssuers().stream()
         .map(entry -> resolve(entry, properties))
@@ -65,7 +74,8 @@ public final class CommonConfig {
         authoritiesClaimName(
             inherit(entry.getAuthoritiesClaim(), properties.getAuthoritiesClaim())),
         List.copyOf(entry.getAudiences()),
-        entry.getProxy());
+        entry.getProxy(),
+        scopeClaimName(inherit(entry.getScopeClaim(), properties.getScopeClaim())));
   }
 
   private static String inherit(String entryValue, String topLevelValue) {

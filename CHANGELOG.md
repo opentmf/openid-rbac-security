@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.4.0] - 2026-12-22
+
+Access rules can demand scopes as well as roles, and can ask for all entries of a list instead of any one. **Adopter checklist: the BOM bump, and nothing else.** No property is required, no request is answered differently, and the authorities of a caller are the same as on 3.3.0, also after `scope-claim` is set. See "Scopes" in the README.
+
+### Added
+- **`scope-claim`**, top-level and per issuer (`issuers[].scope-claim`, inheriting the top-level value): the claim that carries a token's scopes. Unset by default, and then no scope is read; there is no guessed claim name. A string claim is split on whitespace (`scope` of Keycloak and RFC 9068 tokens, `scp` of Entra user tokens), an array claim holds one scope per element (`scp` of Okta), dot notation reaches a nested claim.
+- **`secure-endpoints[].scopes`**, on the main and the management port. A rule names `roles`, `scopes` or both, and what it names is required: a rule with both needs the roles **and** the scopes. A token whose issuer has no `scope-claim`, or that carries no such claim, has no scopes and is refused by a rule that names any. `roles` is no longer mandatory on a rule that names `scopes`.
+- **`roles-match` and `scopes-match`**, values `any` and `all`: whether a rule's list is satisfied by one of its entries or needs every entry. Set per section as the default (`opentmf.security.roles-match`, `opentmf.security.scopes-match`, and `management.roles-match` / `management.scopes-match` for the management port, independently) and per rule as the override. The built-in default is `any`, which is what every rule did before; `roles-match: all` also works on a rule without scopes. Matching is exact and case-sensitive.
+- **Scopes stay out of the authorities.** They are read from the token only to decide a rule that names `scopes`; `Authentication#getAuthorities()` returns the roles from `authorities-claim` and nothing else, with or without `scope-claim`. A scope never satisfies a role of the same name, nor a role a scope.
+- **Startup checks, reachable only through the new properties:** a rule that names neither `roles` nor `scopes`, a scope that is blank or contains whitespace, and a match setting on a rule with no list for it to apply to fail the binding, each naming the rule by method and path; a rule that names `scopes` while no trusted issuer has a `scope-claim` fails startup, because no token could ever satisfy it.
+- **Log lines:** once any issuer reads scopes, each issuer's `Trusting JWT issuer …` line says which claim its scopes come from, or that they are not read; a port whose rules name scopes or ask for `all` logs one `Access rules of the … port` line with its defaults; a denial by such a rule is explained at `DEBUG` (logger `org.opentmf.security.config.AccessRuleCheck`) in configuration values only.
+
+The `403` of a rule that names scopes is the `403` every denial already had (`WWW-Authenticate: Bearer error="insufficient_scope"` with Spring Security's generic description): the response does not say which scope the endpoint requires or which scopes the token carries. The 3.1.0 status matrix is unchanged.
+
 ## [3.3.0] - 2026-09-17
 
 Owed since ruling 44 (dnms-assist 1.3.0, 2026-09-16): with 3.2.1's cache-first keys a pod whose signing keys could not be fetched answered a typed `503` on every authenticated request for an hour while staying Ready, and nothing in Kubernetes or on a dashboard showed it. Not part of a BOM cut: adopters take it whenever the next `opentmf-versions` release pins it.

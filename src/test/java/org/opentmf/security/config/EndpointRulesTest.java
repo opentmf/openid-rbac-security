@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.Arrays;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,6 +12,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.EnumSource.Mode;
 import org.opentmf.security.model.Endpoint;
 import org.opentmf.security.model.EndpointMethod;
+import org.opentmf.security.model.Match;
+import org.opentmf.security.model.OpenTmfSecurityProperties;
+import org.opentmf.security.model.SecureEndpoint;
 import org.springframework.http.HttpMethod;
 
 /**
@@ -125,6 +129,95 @@ class EndpointRulesTest {
 
     assertThat(EndpointRules.answerFor(HttpMethod.OPTIONS, served).kind())
         .isEqualTo(MatrixAnswer.Kind.PROCEED);
+  }
+
+  // ------------------------------------------------------------------ requirementFor
+
+  @Test
+  void requirementFor_aRuleOfEarlierReleases_isAnyOfItsRoles() {
+    AccessRequirement requirement = EndpointRules.requirementFor(
+        rule(new String[] {"read", "admin"}, null, List.of(), null), Match.ANY, Match.ANY);
+
+    assertThat(requirement.roles()).containsExactly("read", "admin");
+    assertThat(requirement.rolesMatch()).isEqualTo(Match.ANY);
+    assertThat(requirement.scopes()).isEmpty();
+    assertThat(requirement.isAnyRoleOnly()).isTrue();
+  }
+
+  @Test
+  void requirementFor_aRuleInheritsTheSectionDefaults() {
+    AccessRequirement requirement = EndpointRules.requirementFor(
+        rule(new String[] {"write", "auditor"}, null, List.of("a", "b"), null),
+        Match.ALL, Match.ALL);
+
+    assertThat(requirement.rolesMatch()).isEqualTo(Match.ALL);
+    assertThat(requirement.scopesMatch()).isEqualTo(Match.ALL);
+    assertThat(requirement.isAnyRoleOnly()).isFalse();
+  }
+
+  @Test
+  void requirementFor_aRulesOwnSettingsOverrideTheSectionDefaults_eachOnItsOwn() {
+    AccessRequirement backToAny = EndpointRules.requirementFor(
+        rule(new String[] {"read", "admin"}, Match.ANY, List.of("a", "b"), null),
+        Match.ALL, Match.ALL);
+    AccessRequirement upToAll = EndpointRules.requirementFor(
+        rule(new String[] {"read", "admin"}, null, List.of("a", "b"), Match.ALL),
+        Match.ANY, Match.ANY);
+
+    assertThat(backToAny.rolesMatch()).isEqualTo(Match.ANY);
+    assertThat(backToAny.scopesMatch()).isEqualTo(Match.ALL);
+    assertThat(upToAll.rolesMatch()).isEqualTo(Match.ANY);
+    assertThat(upToAll.scopesMatch()).isEqualTo(Match.ALL);
+  }
+
+  /** The two sections are resolved from their own defaults; neither reads the other's. */
+  @Test
+  void requirementFor_mainAndManagementSections_resolveIndependently() {
+    OpenTmfSecurityProperties properties = new OpenTmfSecurityProperties();
+    properties.setRolesMatch(Match.ALL);
+    properties.getManagement().setScopesMatch(Match.ALL);
+    SecureEndpoint rule = rule(new String[] {"ops", "admin"}, null, List.of("a", "b"), null);
+
+    AccessRequirement main = EndpointRules.requirementFor(rule, properties);
+    AccessRequirement management =
+        EndpointRules.requirementFor(rule, properties.getManagement());
+
+    assertThat(main.rolesMatch()).isEqualTo(Match.ALL);
+    assertThat(main.scopesMatch()).isEqualTo(Match.ANY);
+    assertThat(management.rolesMatch()).isEqualTo(Match.ANY);
+    assertThat(management.scopesMatch()).isEqualTo(Match.ALL);
+  }
+
+  /** An emptied default ({@code roles-match:} with no value) binds to nothing; that is any. */
+  @Test
+  void requirementFor_aSectionDefaultLeftEmpty_isAny() {
+    AccessRequirement requirement = EndpointRules.requirementFor(
+        rule(new String[] {"read"}, null, List.of("a"), null), null, null);
+
+    assertThat(requirement.rolesMatch()).isEqualTo(Match.ANY);
+    assertThat(requirement.scopesMatch()).isEqualTo(Match.ANY);
+  }
+
+  @Test
+  void requirementFor_aScopeOnlyRule_hasNoRoles() {
+    AccessRequirement requirement = EndpointRules.requirementFor(
+        rule(null, null, List.of("orders.import"), null), Match.ANY, Match.ANY);
+
+    assertThat(requirement.roles()).isEmpty();
+    assertThat(requirement.scopes()).containsExactly("orders.import");
+    assertThat(requirement.isAnyRoleOnly()).isFalse();
+  }
+
+  private static SecureEndpoint rule(
+      String[] roles, Match rolesMatch, List<String> scopes, Match scopesMatch) {
+    SecureEndpoint rule = new SecureEndpoint();
+    rule.setMethod(EndpointMethod.GET);
+    rule.setPath("/orders");
+    rule.setRoles(roles);
+    rule.setRolesMatch(rolesMatch);
+    rule.setScopes(scopes);
+    rule.setScopesMatch(scopesMatch);
+    return rule;
   }
 
   private static Endpoint endpoint(EndpointMethod method) {

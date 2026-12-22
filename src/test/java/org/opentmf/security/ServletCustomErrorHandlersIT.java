@@ -46,7 +46,7 @@ import org.springframework.web.client.RestTemplate;
         "management.server.port=0",
         "management.endpoints.web.exposure.include=health,info,metrics"
     })
-@ActiveProfiles({"servlet", "local"})
+@ActiveProfiles({"servlet", "local", "scoped-fn"})
 @TestInstance(Lifecycle.PER_CLASS)
 class ServletCustomErrorHandlersIT {
 
@@ -134,6 +134,23 @@ class ServletCustomErrorHandlersIT {
     headers.setBearerAuth(READ_TOKEN);
     ResponseEntity<String> response = restTemplate.exchange(
         main("/car/Mercedes"), HttpMethod.DELETE, new HttpEntity<>(headers), String.class);
+    assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+    assertThat(response.getBody()).isEqualTo(CUSTOM_403_BODY);
+  }
+
+  /**
+   * A denial for a missing scope is a denial like any other: the consumer's handler renders it,
+   * and is told nothing more than for a missing role. The caller holds the rule's role; its
+   * token's scope claim is {@code openid}, and the rule names {@code fn.read}.
+   */
+  @Test
+  void missingScope_rendersCustom403Body_likeAMissingRole() {
+    // The same caller passes a rule whose scope its token carries, so the denial below is the
+    // scope's doing and not the role's.
+    assertThat(getWithToken(main("/probe.txt"), READ_TOKEN).getStatusCode())
+        .isEqualTo(HttpStatus.OK);
+
+    ResponseEntity<String> response = getWithToken(main("/fn"), READ_TOKEN);
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     assertThat(response.getBody()).isEqualTo(CUSTOM_403_BODY);
   }

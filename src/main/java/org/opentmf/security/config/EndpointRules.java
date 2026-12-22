@@ -3,10 +3,15 @@ package org.opentmf.security.config;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.opentmf.security.model.Endpoint;
 import org.opentmf.security.model.EndpointMethod;
+import org.opentmf.security.model.Match;
+import org.opentmf.security.model.OpenTmfSecurityProperties;
+import org.opentmf.security.model.OpenTmfSecurityProperties.Management;
+import org.opentmf.security.model.SecureEndpoint;
 import org.springframework.http.HttpMethod;
 import org.springframework.util.StringUtils;
 
@@ -46,6 +51,48 @@ public final class EndpointRules {
     return HttpMethod.GET.equals(method)
         ? new HttpMethod[] {HttpMethod.GET, HttpMethod.HEAD}
         : new HttpMethod[] {method};
+  }
+
+  /**
+   * What a main-port rule requires, with its match settings resolved against the main section's
+   * {@code roles-match} and {@code scopes-match}.
+   */
+  public static AccessRequirement requirementFor(
+      SecureEndpoint rule, OpenTmfSecurityProperties section) {
+    return requirementFor(rule, section.getRolesMatch(), section.getScopesMatch());
+  }
+
+  /**
+   * What a management-port rule requires, with its match settings resolved against the
+   * management section's own defaults; the main section's are not consulted.
+   */
+  public static AccessRequirement requirementFor(SecureEndpoint rule, Management section) {
+    return requirementFor(rule, section.getRolesMatch(), section.getScopesMatch());
+  }
+
+  /**
+   * What a rule requires: its roles and scopes, each with the match the rule sets for it or,
+   * when it sets none, its section's default. A default left empty counts as {@link Match#ANY}.
+   *
+   * @param rule the configured rule, never {@code null}
+   * @param sectionRolesMatch the section's {@code roles-match}
+   * @param sectionScopesMatch the section's {@code scopes-match}
+   * @return the resolved requirement
+   */
+  public static AccessRequirement requirementFor(
+      SecureEndpoint rule, Match sectionRolesMatch, Match sectionScopesMatch) {
+    return AccessRequirement.of(
+        rule.namesRoles() ? List.of(rule.getRoles()) : List.of(),
+        resolve(rule.getRolesMatch(), sectionRolesMatch),
+        rule.namesScopes() ? rule.getScopes() : List.of(),
+        resolve(rule.getScopesMatch(), sectionScopesMatch));
+  }
+
+  private static Match resolve(Match ruleMatch, Match sectionMatch) {
+    if (ruleMatch != null) {
+      return ruleMatch;
+    }
+    return sectionMatch != null ? sectionMatch : Match.ANY;
   }
 
   /**
