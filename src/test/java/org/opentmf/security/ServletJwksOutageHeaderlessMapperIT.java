@@ -30,10 +30,10 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.client.RestTemplate;
 
 /**
- * The exception mapper every DNMS service inherited from the template rebuilds an
- * {@code ErrorResponseException} as {@code ResponseEntity.status(body.getStatus()).body(body)} —
- * without the exception's headers. The typed {@code 503} must still reach the wire with
- * {@code Retry-After}, through a real Tomcat and that mapper.
+ * A common exception mapper rebuilds an {@code ErrorResponseException} as
+ * {@code ResponseEntity.status(body.getStatus()).body(body)} — without the exception's headers.
+ * The typed {@code 503} must still reach the wire with {@code Retry-After}, through a real Tomcat
+ * and that mapper.
  *
  * @author Gokhan Demir
  */
@@ -57,7 +57,7 @@ class ServletJwksOutageHeaderlessMapperIT {
     JWKS.fail(503);
   }
 
-  /** The template donor's shape: status and body from the problem detail, nothing else. */
+  /** The headerless shape: status and body from the problem detail, nothing else. */
   @TestConfiguration(proxyBeanMethods = false)
   static class HeaderlessMapperConfig {
 

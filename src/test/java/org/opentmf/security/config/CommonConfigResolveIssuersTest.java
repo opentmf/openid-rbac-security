@@ -60,7 +60,7 @@ class CommonConfigResolveIssuersTest {
     properties.setAuthoritiesClaim("groups");
     properties.setFallbackUserClaims(List.of("client_id", "azp"));
     properties.setIssuers(List.of(
-        entry("keycloak", "https://keycloak.test/realms/dnms", null, null),
+        entry("keycloak", "https://keycloak.test/realms/main", null, null),
         entry("entra", "https://login.microsoftonline.com/tenant/v2.0", "oid", "roles")));
 
     List<ResolvedIssuer> resolved = resolveIssuers(properties);
@@ -80,10 +80,10 @@ class CommonConfigResolveIssuersTest {
   @Test
   void anEntryWithoutANameIsLabelledByItsIssuer() {
     OpenTmfSecurityProperties properties = new OpenTmfSecurityProperties();
-    properties.setIssuers(List.of(entry(null, "https://keycloak.test/realms/dnms", null, null)));
+    properties.setIssuers(List.of(entry(null, "https://keycloak.test/realms/main", null, null)));
 
     assertThat(resolveIssuers(properties).get(0).name())
-        .isEqualTo("https://keycloak.test/realms/dnms");
+        .isEqualTo("https://keycloak.test/realms/main");
   }
 
   @Test

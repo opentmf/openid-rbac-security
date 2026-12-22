@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.ValueSource;
  */
 class ProxyResolverTest {
 
-  private static final URI JWKS = URI.create("https://idp.example.test/realms/dnms/certs");
+  private static final URI JWKS = URI.create("https://idp.example.test/realms/main/certs");
   private static final UnaryOperator<String> NO_ENVIRONMENT = name -> null;
 
   @AfterEach

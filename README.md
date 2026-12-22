@@ -384,7 +384,7 @@ Prometheus: `opentmf_security_jwks_keys`, `opentmf_security_jwks_keys_age_second
 **The boot line** names the host and the route, so a proxy problem is readable at boot:
 
 ```
-Signing keys of issuer 'keycloak' loaded (2 keys) from dnms.test (via proxy 10.0.0.1:3128).
+Signing keys of issuer 'keycloak' loaded (2 keys) from keycloak.internal (via proxy 10.0.0.1:3128).
 Signing keys of issuer 'entra' could not be loaded from login.microsoftonline.com (direct): IOException: Unable to tunnel through proxy. Bearer tokens from this issuer answer 503 until a refresh succeeds.
 ```
 
@@ -421,8 +421,8 @@ opentmf:
         fallback-user-claims: preferred_username, sub
         audiences: [<application-client-id>]
       - name: keycloak
-        issuer: https://keycloak.internal/realms/dnms
-        jwk-set-uri: https://keycloak.internal/realms/dnms/protocol/openid-connect/certs
+        issuer: https://keycloak.internal/realms/main
+        jwk-set-uri: https://keycloak.internal/realms/main/protocol/openid-connect/certs
         # inherits authorities-claim: groups and user-claim: sub from above
 
     # Endpoint rules are written once and never fork per provider:
@@ -712,7 +712,7 @@ An application with no error rendering of its own gets what it would get nativel
 default resolver and, on the servlet stack, the container's error page — which in a Boot
 application is Boot's default error JSON. If you want the matrix's bodies to be yours, render
 `NoHandlerFoundException` and `HttpRequestMethodNotSupportedException` (or the reactive
-`ResponseStatusException`s) in your error handler; the DNMS service template does.
+`ResponseStatusException`s) in your error handler.
 
 ### Plain `OPTIONS`
 

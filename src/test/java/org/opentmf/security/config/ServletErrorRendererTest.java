@@ -18,7 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The exception's own headers reach the wire whoever renders: a resolver that rebuilds the
- * answer without them (the shape of every DNMS service's exception mapper), Spring's default
+ * answer without them (a common shape of an exception mapper), Spring's default
  * resolver that copies them itself, and the bare fallback.
  *
  * @author Gokhan Demir

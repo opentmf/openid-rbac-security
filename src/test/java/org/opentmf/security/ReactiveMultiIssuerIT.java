@@ -41,8 +41,8 @@ class ReactiveMultiIssuerIT {
   static final TestIssuer ALPHA =
       TestIssuer.create("reactive-alpha", "https://alpha.reactive.test/v2.0");
   static final TestIssuer BETA =
-      TestIssuer.create("reactive-beta", "https://beta.reactive.test/realms/dnms");
-  static final String BETA_AUDIENCE = "dnms-catalog";
+      TestIssuer.create("reactive-beta", "https://beta.reactive.test/realms/main");
+  static final String BETA_AUDIENCE = "catalog-api";
 
   @LocalServerPort int serverPort;
   @LocalManagementPort int managementPort;

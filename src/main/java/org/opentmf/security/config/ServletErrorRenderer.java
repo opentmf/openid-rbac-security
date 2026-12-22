@@ -52,13 +52,13 @@ public class ServletErrorRenderer {
    *
    * <p>The exception's own headers ({@code Retry-After} on a signing-key outage) are written to
    * the response <em>before</em> the resolvers run, once: an exception mapper that rebuilds the
-   * answer as {@code ResponseEntity.status(body.getStatus()).body(body)} — the shape every DNMS
-   * service inherited from the template — carries no headers of its own, and a
-   * {@code ResponseEntity} adds its headers to the response without resetting the ones already
-   * there. A resolver that copies the exception's headers itself (Spring's default one, with
-   * {@code addHeader}, before it {@code sendError}s — after which Tomcat's facade reports the
-   * response committed and nothing can be collapsed) sees a response on which adding a value the
-   * header already carries is a no-op, so the wire carries each value exactly once.
+   * answer as {@code ResponseEntity.status(body.getStatus()).body(body)} — a common shape —
+   * carries no headers of its own, and a {@code ResponseEntity} adds its headers to the response
+   * without resetting the ones already there. A resolver that copies the exception's headers
+   * itself (Spring's default one, with {@code addHeader}, before it {@code sendError}s — after
+   * which Tomcat's facade reports the response committed and nothing can be collapsed) sees a
+   * response on which adding a value the header already carries is a no-op, so the wire carries
+   * each value exactly once.
    *
    * @param request the request
    * @param response the response to render into
