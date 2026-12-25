@@ -14,6 +14,11 @@ Access rules can demand scopes as well as roles, and can ask for all entries of 
 - **Startup checks, reachable only through the new properties:** a rule that names neither `roles` nor `scopes`, a scope that is blank or contains whitespace, and a match setting on a rule with no list for it to apply to fail the binding, each naming the rule by method and path; a rule that names `scopes` while no trusted issuer has a `scope-claim` fails startup, because no token could ever satisfy it.
 - **Log lines:** once any issuer reads scopes, each issuer's `Trusting JWT issuer …` line says which claim its scopes come from, or that they are not read; a port whose rules name scopes or ask for `all` logs one `Access rules of the … port` line with its defaults; a denial by such a rule is explained at `DEBUG` (logger `org.opentmf.security.config.AccessRuleCheck`) in configuration values only.
 
+### Changed
+- **The message of a rule without roles.** Such a rule still fails startup, and since a rule may now name scopes instead, the message is `an access rule must name roles, scopes or both.` with the rule's method and path in front.
+- **`ResolvedIssuer`** (Java API, for code that uses the record directly) has a ninth component, `scopeClaim`. The constructor with the previous eight components is kept, so code that builds or reads the record compiles and links unchanged; only a record deconstruction pattern has to name the new component.
+- **Built and tested on Spring Boot 4.2.1** (3.3.0: 4.1.1). An application keeps the Spring Boot version its own build manages. The build plugins and `testcontainers-keycloak` move to their latest releases.
+
 The `403` of a rule that names scopes is the `403` every denial already had (`WWW-Authenticate: Bearer error="insufficient_scope"` with Spring Security's generic description): the response does not say which scope the endpoint requires or which scopes the token carries. The 3.1.0 status matrix is unchanged.
 
 ## [3.3.0] - 2026-09-17
