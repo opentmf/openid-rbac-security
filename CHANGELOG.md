@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.4.0] - 2026-12-22
+## [3.4.0] - 2026-12-26
 
 Access rules can demand scopes as well as roles, and can ask for all entries of a list instead of any one. **Adopter checklist: the BOM bump, and nothing else.** No property is required, no request is answered differently, and the authorities of a caller are the same as on 3.3.0, also after `scope-claim` is set. See "Scopes" in the README.
 
@@ -14,6 +14,8 @@ Access rules can demand scopes as well as roles, and can ask for all entries of 
 - **Startup checks, reachable only through the new properties:** a rule that names neither `roles` nor `scopes`, a scope that is blank or contains whitespace, and a match setting on a rule with no list for it to apply to fail the binding, each naming the rule by method and path; a rule that names `scopes` while no trusted issuer has a `scope-claim` fails startup, because no token could ever satisfy it.
 - **Log lines:** once any issuer reads scopes, each issuer's `Trusting JWT issuer …` line says which claim its scopes come from, or that they are not read; a port whose rules name scopes or ask for `all` logs one `Access rules of the … port` line with its defaults; a denial by such a rule is explained at `DEBUG` (logger `org.opentmf.security.config.AccessRuleCheck`) in configuration values only.
 
+The `403` of a rule that names scopes is the `403` every denial already had (`WWW-Authenticate: Bearer error="insufficient_scope"` with Spring Security's generic description): the response does not say which scope the endpoint requires or which scopes the token carries. The 3.1.0 status matrix is unchanged.
+
 ### Changed
 - **The message of a rule without roles.** Such a rule still fails startup, and since a rule may now name scopes instead, the message is `an access rule must name roles, scopes or both.` with the rule's method and path in front.
 - **`ResolvedIssuer`** (Java API, for code that uses the record directly) has a ninth component, `scopeClaim`. The constructor with the previous eight components is kept, so code that builds or reads the record compiles and links unchanged; only a record deconstruction pattern has to name the new component.
@@ -22,8 +24,6 @@ Access rules can demand scopes as well as roles, and can ask for all entries of 
 ### Fixed
 - **`jwks.readiness: true` on Spring Boot 4.2.x, only in an application whose component scan reaches `org.opentmf.security.config`.** Spring Boot 4.2 rebuilds the membership of a `readiness` group it finds. In such an application this library's beans are registered before Boot's, so the `jwks` member was lost and a pod without signing keys stayed Ready. The member now holds whatever the registration order. An application that does not scan that package was not affected, nor was any on Spring Boot 4.1.
 - **`jwks.readiness: true` on Spring Boot 4.0.x, only in an application whose component scan reaches `org.opentmf.security.config`.** There this library creates the `readiness` group itself, and it called a method that Spring Boot has only since 4.1. Measured with 3.3.0 on Spring Boot 4.0.11 while the signing keys were unavailable: the readiness probe failed with a `NoSuchMethodError` on servlet and was never answered on reactive. It now answers `503`. An application that does not scan that package answered `503` before as well.
-
-The `403` of a rule that names scopes is the `403` every denial already had (`WWW-Authenticate: Bearer error="insufficient_scope"` with Spring Security's generic description): the response does not say which scope the endpoint requires or which scopes the token carries. The 3.1.0 status matrix is unchanged.
 
 ## [3.3.0] - 2026-09-17
 
