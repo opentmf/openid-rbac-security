@@ -5,12 +5,14 @@ import java.util.Map;
 import org.springframework.beans.factory.support.MergedBeanDefinitionPostProcessor;
 import org.springframework.beans.factory.support.RootBeanDefinition;
 import org.springframework.boot.actuate.endpoint.SecurityContext;
+import org.springframework.boot.actuate.endpoint.web.WebEndpointResponse;
 import org.springframework.boot.health.actuate.endpoint.AdditionalHealthEndpointPath;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroup;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroups;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroupsPostProcessor;
 import org.springframework.boot.health.actuate.endpoint.HttpCodeStatusMapper;
 import org.springframework.boot.health.actuate.endpoint.StatusAggregator;
+import org.springframework.boot.health.contributor.Status;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.core.env.Environment;
@@ -49,6 +51,15 @@ public class JwksReadinessGroupPostProcessor
   static boolean jwks(String name) {
     return CONTRIBUTOR.equals(name) || name.startsWith(CONTRIBUTOR + "/");
   }
+
+  /**
+   * Boot's default status codes, spelled out: Spring Boot 4.0 has no
+   * {@code HttpCodeStatusMapper.getDefault()}, and 4.1 deprecates {@code DEFAULT} for removal.
+   */
+  private static final HttpCodeStatusMapper PROBE_STATUS_CODES = status ->
+      Status.DOWN.equals(status) || Status.OUT_OF_SERVICE.equals(status)
+          ? WebEndpointResponse.STATUS_SERVICE_UNAVAILABLE
+          : WebEndpointResponse.STATUS_OK;
 
   private final boolean probesEnabled;
 
@@ -117,7 +128,7 @@ public class JwksReadinessGroupPostProcessor
 
     @Override
     public HttpCodeStatusMapper getHttpCodeStatusMapper() {
-      return HttpCodeStatusMapper.getDefault();
+      return PROBE_STATUS_CODES;
     }
 
     @Override
