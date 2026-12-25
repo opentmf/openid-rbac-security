@@ -15,6 +15,7 @@ import org.opentmf.security.ScopeCells.Caller;
 import org.opentmf.security.ScopeCells.Cell;
 import org.opentmf.security.ScopeCells.Issuer;
 import org.opentmf.security.util.TestIssuer;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -22,11 +23,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * Scope support on the servlet stack's main port, through a real Tomcat: every cell of
@@ -41,10 +39,8 @@ class ServletScopeIT {
 
   static final Map<Issuer, TestIssuer> ISSUERS = ScopeCells.issuers("servlet-scope");
 
-  private static final ResponseErrorHandler NEVER_ERROR = response -> false;
-
   @LocalServerPort int serverPort;
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @DynamicPropertySource
   static void configure(DynamicPropertyRegistry registry) {
@@ -54,8 +50,7 @@ class ServletScopeIT {
 
   @BeforeAll
   void beforeAll() {
-    restTemplate = new RestTemplate(new JdkClientHttpRequestFactory());
-    restTemplate.setErrorHandler(NEVER_ERROR);
+    restClient = new TestRestClient();
   }
 
   static Stream<Cell> cells() {
@@ -98,10 +93,9 @@ class ServletScopeIT {
     if (token != null) {
       headers.setBearerAuth(token);
     }
-    return restTemplate.exchange(
+    return restClient.exchange(
         URI.create("http://localhost:" + serverPort + "/opentmf/commons" + path),
         HttpMethod.valueOf(method),
-        new HttpEntity<>(headers),
-        String.class);
+        new HttpEntity<>(headers));
   }
 }

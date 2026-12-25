@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.opentmf.security.util.ForwardProxy;
 import org.opentmf.security.util.JwksServer;
 import org.opentmf.security.util.TestIssuer;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -16,10 +17,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * The single-issuer {@code opentmf.security.jwks.proxy} property carries the JWKS fetch through
@@ -57,14 +56,13 @@ class ServletJwksProxyIT {
 
   @Test
   void theFetch_goesThroughTheConfiguredProxy_andTheTokenValidates() {
-    RestTemplate restTemplate = new RestTemplate(new JdkClientHttpRequestFactory());
-    restTemplate.setErrorHandler(response -> false);
+    TestRestClient restClient = new TestRestClient();
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(ISSUER.mint(claims -> claims.claim("groups", List.of("write"))));
 
-    ResponseEntity<String> response = restTemplate.exchange(
+    ResponseEntity<String> response = restClient.exchange(
         URI.create("http://localhost:" + serverPort + "/opentmf/commons/car/Mercedes"),
-        HttpMethod.GET, new HttpEntity<>(headers), String.class);
+        HttpMethod.GET, new HttpEntity<>(headers));
 
     assertThat(response.getStatusCode().value()).isIn(200, 404);
     assertThat(PROXY.forwarded()).contains("GET " + JWKS.url());

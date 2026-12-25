@@ -6,15 +6,13 @@ import org.opentmf.security.model.Token;
 import org.opentmf.security.model.TokenProperties;
 import org.opentmf.security.model.TokenProperties.UserPass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.util.Assert;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 import reactor.core.publisher.Mono;
 
 @Service
@@ -26,7 +24,6 @@ public class ServletTokenService implements TokenService {
 
   @Override
   public String getToken(URI uri, String user) {
-    RestTemplate restTemplate = new RestTemplate();
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.MULTIPART_FORM_DATA);
     headers.setBasicAuth(tokenProperties.getClientId(), tokenProperties.getClientSecret());
@@ -36,10 +33,7 @@ public class ServletTokenService implements TokenService {
     UserPass userPass = tokenProperties.getUsers().get(user);
     body.add("username", userPass.getUsername());
     body.add("password", userPass.getPassword());
-    HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
-    ResponseEntity<Token> response = restTemplate.postForEntity(uri, request, Token.class);
-    Assert.notNull(response.getBody(), "Response body is null");
-    return response.getBody().getAccessToken();
+    return requestToken(uri, headers, body);
   }
 
   @Override
@@ -49,21 +43,28 @@ public class ServletTokenService implements TokenService {
 
   @Override
   public String getToken(URI uri) {
-    RestTemplate restTemplate = new RestTemplate();
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_FORM_URLENCODED);
     headers.setBasicAuth(tokenProperties.getClientId(), tokenProperties.getClientSecret());
     MultiValueMap<String, String> body = new LinkedMultiValueMap<>();
     body.add("grant_type", "client_credentials");
     body.add("scope", "openid");
-    HttpEntity<MultiValueMap<String, String>> request = new HttpEntity<>(body, headers);
-    ResponseEntity<Token> response = restTemplate.postForEntity(uri, request, Token.class);
-    Assert.notNull(response.getBody(), "Response body is null");
-    return response.getBody().getAccessToken();
+    return requestToken(uri, headers, body);
   }
 
   @Override
   public Mono<String> getReactiveToken(URI uri) {
     throw new UnsupportedOperationException("I am not reactive.");
+  }
+
+  private static String requestToken(URI uri, HttpHeaders headers,
+      MultiValueMap<String, String> body) {
+    Token token = RestClient.create().post().uri(uri)
+        .headers(target -> target.putAll(headers))
+        .body(body)
+        .retrieve()
+        .body(Token.class);
+    Assert.notNull(token, "Response body is null");
+    return token.getAccessToken();
   }
 }

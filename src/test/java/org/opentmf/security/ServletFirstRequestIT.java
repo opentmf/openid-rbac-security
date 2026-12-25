@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
 import org.opentmf.security.api.GlobalExceptionHandler;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -14,9 +15,7 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * The very first request a fresh context ever sees. Boot registers the {@code DispatcherServlet}
@@ -43,24 +42,23 @@ class ServletFirstRequestIT {
 
   @Test
   void theVeryFirstRequest_onAMappedPath_isServedNotFourOhFour() {
-    RestTemplate restTemplate = new RestTemplate(new JdkClientHttpRequestFactory());
-    restTemplate.setErrorHandler(response -> false);
+    TestRestClient restClient = new TestRestClient();
 
-    ResponseEntity<String> first = exchange(restTemplate, "/car");
+    ResponseEntity<String> first = exchange(restClient, "/car");
     assertThat(first.getStatusCode().value()).as("first request, mapped path").isEqualTo(200);
 
-    ResponseEntity<String> unmapped = exchange(restTemplate, "/nothing/here");
+    ResponseEntity<String> unmapped = exchange(restClient, "/nothing/here");
     assertThat(unmapped.getStatusCode().value()).as("unmapped path").isEqualTo(404);
     assertThat(unmapped.getHeaders().getFirst(GlobalExceptionHandler.RENDERER_HEADER))
         .isEqualTo(GlobalExceptionHandler.RENDERER);
 
-    ResponseEntity<String> mappedAgain = exchange(restTemplate, "/car/Mercedes");
+    ResponseEntity<String> mappedAgain = exchange(restClient, "/car/Mercedes");
     assertThat(mappedAgain.getStatusCode().value()).as("mapped path, no token").isEqualTo(401);
   }
 
-  private ResponseEntity<String> exchange(RestTemplate restTemplate, String path) {
-    return restTemplate.exchange(
+  private ResponseEntity<String> exchange(TestRestClient restClient, String path) {
+    return restClient.exchange(
         URI.create("http://localhost:" + serverPort + "/opentmf/commons" + path),
-        HttpMethod.GET, new HttpEntity<>(new HttpHeaders()), String.class);
+        HttpMethod.GET, new HttpEntity<>(new HttpHeaders()));
   }
 }

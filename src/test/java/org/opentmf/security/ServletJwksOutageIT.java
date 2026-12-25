@@ -22,6 +22,7 @@ import org.opentmf.security.jwks.JwkSetUnavailableException;
 import org.opentmf.security.jwt.JwtService;
 import org.opentmf.security.util.JwksServer;
 import org.opentmf.security.util.TestIssuer;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -32,10 +33,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * An identity provider that is unreachable when the service boots, then comes up, then goes
@@ -87,12 +86,11 @@ class ServletJwksOutageIT {
   @LocalServerPort int serverPort;
   @LocalManagementPort int managementPort;
   @Autowired JwtService jwtService;
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @BeforeAll
   void beforeAll() {
-    restTemplate = new RestTemplate(new JdkClientHttpRequestFactory());
-    restTemplate.setErrorHandler(response -> false);
+    restClient = new TestRestClient();
   }
 
   @AfterAll
@@ -127,8 +125,8 @@ class ServletJwksOutageIT {
         .as("matrix row 1 before any key").isEqualTo(404);
     assertThat(exchange(HttpMethod.PATCH, "/car", ISSUER.mint(writer())).getStatusCode().value())
         .as("matrix row 2 before any key").isEqualTo(405);
-    assertThat(restTemplate.getForEntity(
-        "http://localhost:" + managementPort + "/actuator/health", String.class)
+    assertThat(restClient.get(
+        "http://localhost:" + managementPort + "/actuator/health")
         .getStatusCode().value()).as("management probe").isEqualTo(200);
   }
 
@@ -194,9 +192,9 @@ class ServletJwksOutageIT {
     if (token != null) {
       headers.setBearerAuth(token);
     }
-    return restTemplate.exchange(
+    return restClient.exchange(
         URI.create("http://localhost:" + serverPort + "/opentmf/commons" + path),
-        method, new HttpEntity<>(headers), String.class);
+        method, new HttpEntity<>(headers));
   }
 
   private static Consumer<JWTClaimsSet.Builder> writer() {

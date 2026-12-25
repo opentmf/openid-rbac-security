@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.opentmf.security.HttpStatusMatrixCells.Caller;
 import org.opentmf.security.HttpStatusMatrixCells.Cell;
 import org.opentmf.security.api.GlobalExceptionHandler;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -22,10 +23,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * The HTTP-status matrix on the servlet stack, through a real Tomcat — so unknown method
@@ -54,16 +52,13 @@ import org.springframework.web.client.RestTemplate;
 @TestInstance(Lifecycle.PER_CLASS)
 class ServletHttpStatusMatrixIT {
 
-  private static final ResponseErrorHandler NEVER_ERROR = response -> false;
-
   @LocalServerPort int serverPort;
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @BeforeAll
   void beforeAll() {
     // The JDK's HttpURLConnection rejects PATCH and unknown method names outright.
-    restTemplate = new RestTemplate(new JdkClientHttpRequestFactory());
-    restTemplate.setErrorHandler(NEVER_ERROR);
+    restClient = new TestRestClient();
   }
 
   static Stream<Cell> cells() {
@@ -143,11 +138,10 @@ class ServletHttpStatusMatrixIT {
     if (caller.token != null) {
       headers.setBearerAuth(caller.token);
     }
-    return restTemplate.exchange(
+    return restClient.exchange(
         URI.create("http://localhost:" + serverPort + "/opentmf/commons" + path),
         HttpMethod.valueOf(method),
-        new HttpEntity<>(headers),
-        String.class);
+        new HttpEntity<>(headers));
   }
 
   @Test
