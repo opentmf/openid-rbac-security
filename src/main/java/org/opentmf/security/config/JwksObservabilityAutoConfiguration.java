@@ -9,7 +9,6 @@ import org.opentmf.security.jwks.TrustedIssuerKeys;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
-import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroupsPostProcessor;
 import org.springframework.boot.health.autoconfigure.contributor.ConditionalOnEnabledHealthIndicator;
 import org.springframework.boot.health.contributor.HealthContributor;
 import org.springframework.context.annotation.Bean;
@@ -25,12 +24,7 @@ import org.springframework.core.env.Environment;
  *
  * @author Gokhan Demir
  */
-@AutoConfiguration(
-    after = JwksAutoConfiguration.class,
-    // Boot's probes post-processor creates the readiness group at LOWEST_PRECEDENCE; ours must
-    // run after it to find the group, which equal precedence and later registration give it.
-    afterName = "org.springframework.boot.health.autoconfigure.actuate.endpoint"
-        + ".AvailabilityProbesAutoConfiguration")
+@AutoConfiguration(after = JwksAutoConfiguration.class)
 public class JwksObservabilityAutoConfiguration {
 
   private JwksObservabilityAutoConfiguration() {
@@ -50,7 +44,8 @@ public class JwksObservabilityAutoConfiguration {
 
     @Bean
     @ConditionalOnEnabledHealthIndicator("jwks")
-    HealthEndpointGroupsPostProcessor jwksReadinessGroupPostProcessor(Environment environment) {
+    static JwksReadinessGroupPostProcessor jwksReadinessGroupPostProcessor(
+        Environment environment) {
       return new JwksReadinessGroupPostProcessor(environment);
     }
   }
