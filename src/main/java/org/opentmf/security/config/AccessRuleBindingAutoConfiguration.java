@@ -1,9 +1,9 @@
 package org.opentmf.security.config;
 
 import org.opentmf.security.model.OpenTmfSecurityProperties;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.LazyInitializationExcludeFilter;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
-import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
 
@@ -14,7 +14,6 @@ import org.springframework.core.env.Environment;
  * @author Gokhan Demir
  */
 @AutoConfiguration
-@EnableConfigurationProperties(OpenTmfSecurityProperties.class)
 public class AccessRuleBindingAutoConfiguration {
 
   /**
@@ -37,11 +36,13 @@ public class AccessRuleBindingAutoConfiguration {
 
   /**
    * Refuses a rule that names scopes while no trusted issuer has a scope claim, instead of
-   * leaving its endpoint closed to every token in silence; see {@link ScopeRuleGuard}.
+   * leaving its endpoint closed to every token in silence; see {@link ScopeRuleGuard}. The
+   * properties are bound by the auto-configurations that build the chains; an application that
+   * excludes all of those has no rule to check, and must not need a trust configuration to start.
    */
   @Bean
-  ScopeRuleGuard scopeRuleGuard(OpenTmfSecurityProperties properties) {
-    return new ScopeRuleGuard(properties);
+  ScopeRuleGuard scopeRuleGuard(ObjectProvider<OpenTmfSecurityProperties> properties) {
+    return new ScopeRuleGuard(properties.getIfAvailable());
   }
 
   /**
