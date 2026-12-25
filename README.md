@@ -17,7 +17,8 @@ Configure endpoint security declaratively through properties:
 ### Requirements
 
 - Java 17+
-- Spring Boot 4.0+
+- Spring Boot 4: built on 4.2.1, and tested on 4.0.11, 4.1.1, 4.1.2, 4.2.0 and 4.2.1. Other versions are not
+  tested.
 
 ## Getting Started
 
@@ -368,7 +369,10 @@ in your health or readiness changes without a decision. The states:
 A readiness probe that finds an issuer `UNAVAILABLE` also retries the load in the background (one
 attempt in flight, paced by `jwks.refresh-interval`), so a NotReady pod heals without traffic. The
 readiness probe answers with the status alone, as Boot's probe groups do; the details are under
-`/actuator/health` (`jwks` → the issuer's component).
+`/actuator/health` (`jwks` → the issuer's component). Where Boot has not set up a `readiness` group
+and the library creates it, the group uses Boot's default status codes, as Boot's probe groups do:
+`management.endpoint.health.status.http-mapping` and an `HttpCodeStatusMapper` bean do not apply to
+it.
 
 **Metrics, always on when Micrometer is present**, per issuer (tag `issuer`):
 

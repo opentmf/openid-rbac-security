@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalManagementPort;
@@ -18,8 +19,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * Integration test for the management-port {@link
@@ -50,31 +49,28 @@ class ManagementServletLocalJwkSetIT {
 
   @LocalServerPort int serverPort;
   @LocalManagementPort int managementPort;
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @BeforeAll
-  void initRestTemplate() {
-    restTemplate = new RestTemplate();
-    restTemplate.setErrorHandler(NEVER_ERROR);
+  void initRestClient() {
+    restClient = new TestRestClient();
   }
-
-  private static final ResponseErrorHandler NEVER_ERROR = response -> false;
 
   @Test
   void healthReachableWithoutJwt() {
-    ResponseEntity<String> response = restTemplate.getForEntity(management("/health"), String.class);
+    ResponseEntity<String> response = restClient.get(management("/health"));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
   }
 
   @Test
   void infoReachableWithoutJwt() {
-    ResponseEntity<String> response = restTemplate.getForEntity(management("/info"), String.class);
+    ResponseEntity<String> response = restClient.get(management("/info"));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
   }
 
   @Test
   void metricsRejectedWithoutJwt() {
-    ResponseEntity<String> response = restTemplate.getForEntity(management("/metrics"), String.class);
+    ResponseEntity<String> response = restClient.get(management("/metrics"));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
   }
 
@@ -99,13 +95,13 @@ class ManagementServletLocalJwkSetIT {
   @Test
   void mainPortStillRejectsAnonymousProtectedRequests() {
     ResponseEntity<String> response =
-        restTemplate.getForEntity(main("/protectedButNotConfigured"), String.class);
+        restClient.get(main("/protectedButNotConfigured"));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
   }
 
   @Test
   void mainPortDoesNotExposeActuator() {
-    ResponseEntity<String> response = restTemplate.getForEntity(main("/actuator/health"), String.class);
+    ResponseEntity<String> response = restClient.get(main("/actuator/health"));
     assertThat(response.getStatusCode())
         .isIn(HttpStatus.NOT_FOUND, HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN);
   }
@@ -121,6 +117,6 @@ class ManagementServletLocalJwkSetIT {
   private ResponseEntity<String> exchangeWithToken(String url, String token) {
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(token);
-    return restTemplate.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), String.class);
+    return restClient.exchange(url, HttpMethod.GET, new HttpEntity<>(headers));
   }
 }

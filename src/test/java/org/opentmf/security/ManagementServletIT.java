@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
 import org.opentmf.security.service.TokenService;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -23,8 +24,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * Keycloak-backed integration test for the management-port {@link
@@ -71,15 +70,12 @@ class ManagementServletIT {
   @LocalManagementPort int managementPort;
   @Autowired TokenService servletTokenService;
 
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @BeforeAll
-  void initRestTemplate() {
-    restTemplate = new RestTemplate();
-    restTemplate.setErrorHandler(NEVER_ERROR);
+  void initRestClient() {
+    restClient = new TestRestClient();
   }
-
-  private static final ResponseErrorHandler NEVER_ERROR = response -> false;
 
   @Test
   void healthReachableWithoutJwt() {
@@ -156,12 +152,12 @@ class ManagementServletIT {
   }
 
   private ResponseEntity<String> get(String url) {
-    return restTemplate.getForEntity(url, String.class);
+    return restClient.get(url);
   }
 
   private ResponseEntity<String> getWithToken(String url, String token) {
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(token);
-    return restTemplate.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), String.class);
+    return restClient.exchange(url, HttpMethod.GET, new HttpEntity<>(headers));
   }
 }

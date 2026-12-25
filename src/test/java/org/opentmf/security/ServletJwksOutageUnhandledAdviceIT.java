@@ -8,6 +8,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.opentmf.security.util.JwksServer;
 import org.opentmf.security.util.TestIssuer;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -20,12 +21,10 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * An application whose advice is package-scoped and does not handle
@@ -97,14 +96,13 @@ class ServletJwksOutageUnhandledAdviceIT {
 
   @Test
   void theTyped503_carriesRetryAfterExactlyOnce_whenNoAdviceHandlesIt() {
-    RestTemplate restTemplate = new RestTemplate(new JdkClientHttpRequestFactory());
-    restTemplate.setErrorHandler(response -> false);
+    TestRestClient restClient = new TestRestClient();
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(ISSUER.mint(claims -> claims.claim("groups", List.of("write"))));
 
-    ResponseEntity<String> response = restTemplate.exchange(
+    ResponseEntity<String> response = restClient.exchange(
         URI.create("http://localhost:" + serverPort + "/opentmf/commons/car/Mercedes"),
-        HttpMethod.GET, new HttpEntity<>(headers), String.class);
+        HttpMethod.GET, new HttpEntity<>(headers));
 
     assertThat(response.getStatusCode().value()).isEqualTo(503);
     assertThat(response.getHeaders().get(HttpHeaders.RETRY_AFTER)).containsExactly("45");

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
 import org.opentmf.security.api.GlobalExceptionHandler;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -27,8 +28,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * Proves the servlet 401/403 customization hook end-to-end on a real server: a consumer-supplied
@@ -53,11 +52,9 @@ class ServletCustomErrorHandlersIT {
   static final String CUSTOM_401_BODY = "{\"status\":\"401\",\"message\":\"custom-unauthorized\"}";
   static final String CUSTOM_403_BODY = "{\"status\":\"403\",\"message\":\"custom-forbidden\"}";
 
-  private static final ResponseErrorHandler NEVER_ERROR = response -> false;
-
   @LocalServerPort int serverPort;
   @LocalManagementPort int managementPort;
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @TestConfiguration(proxyBeanMethods = false)
   static class CustomHandlerConfig {
@@ -83,14 +80,13 @@ class ServletCustomErrorHandlersIT {
   }
 
   @BeforeAll
-  void initRestTemplate() {
-    restTemplate = new RestTemplate();
-    restTemplate.setErrorHandler(NEVER_ERROR);
+  void initRestClient() {
+    restClient = new TestRestClient();
   }
 
   @Test
   void noToken_onProtectedEndpoint_rendersCustom401Body() {
-    ResponseEntity<String> response = restTemplate.getForEntity(main("/car/model"), String.class);
+    ResponseEntity<String> response = restClient.get(main("/car/model"));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(response.getBody()).isEqualTo(CUSTOM_401_BODY);
     assertThat(response.getHeaders().getContentType()).isNotNull();
@@ -110,8 +106,8 @@ class ServletCustomErrorHandlersIT {
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(READ_TOKEN);
     headers.setContentType(MediaType.APPLICATION_JSON);
-    ResponseEntity<String> response = restTemplate.exchange(
-        main("/car"), HttpMethod.POST, new HttpEntity<>(BaseIT.MERCEDES, headers), String.class);
+    ResponseEntity<String> response = restClient.exchange(
+        main("/car"), HttpMethod.POST, new HttpEntity<>(BaseIT.MERCEDES, headers));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     assertThat(response.getBody()).isEqualTo(CUSTOM_403_BODY);
   }
@@ -119,7 +115,7 @@ class ServletCustomErrorHandlersIT {
   @Test
   void noToken_onDenyAllEndpoint_rendersCustom401Body() {
     ResponseEntity<String> response =
-        restTemplate.getForEntity(main("/protectedButNotConfigured"), String.class);
+        restClient.get(main("/protectedButNotConfigured"));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(response.getBody()).isEqualTo(CUSTOM_401_BODY);
   }
@@ -132,8 +128,8 @@ class ServletCustomErrorHandlersIT {
   void implementedMethodWithoutTheRole_stillRendersCustom403Body() {
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(READ_TOKEN);
-    ResponseEntity<String> response = restTemplate.exchange(
-        main("/car/Mercedes"), HttpMethod.DELETE, new HttpEntity<>(headers), String.class);
+    ResponseEntity<String> response = restClient.exchange(
+        main("/car/Mercedes"), HttpMethod.DELETE, new HttpEntity<>(headers));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
     assertThat(response.getBody()).isEqualTo(CUSTOM_403_BODY);
   }
@@ -165,8 +161,8 @@ class ServletCustomErrorHandlersIT {
   void unimplementedMethod_isAnsweredByTheMatrixAndRenderedByTheApplication() {
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(WRITE_TOKEN);
-    ResponseEntity<String> response = restTemplate.exchange(
-        main("/car/Mercedes"), HttpMethod.PUT, new HttpEntity<>(headers), String.class);
+    ResponseEntity<String> response = restClient.exchange(
+        main("/car/Mercedes"), HttpMethod.PUT, new HttpEntity<>(headers));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
     assertThat(response.getHeaders().getFirst(HttpHeaders.ALLOW)).isNull();
     assertThat(response.getHeaders().getFirst(GlobalExceptionHandler.RENDERER_HEADER))
@@ -177,7 +173,7 @@ class ServletCustomErrorHandlersIT {
   @Test
   void managementPort_keepsDefaultEmptyBody401WithChallenge() {
     ResponseEntity<String> response =
-        restTemplate.getForEntity(management("/metrics"), String.class);
+        restClient.get(management("/metrics"));
     assertThat(response.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
     assertThat(response.getHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE)).isNotNull();
     assertThat(response.getBody()).isNullOrEmpty();
@@ -194,6 +190,6 @@ class ServletCustomErrorHandlersIT {
   private ResponseEntity<String> getWithToken(String url, String token) {
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(token);
-    return restTemplate.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), String.class);
+    return restClient.exchange(url, HttpMethod.GET, new HttpEntity<>(headers));
   }
 }

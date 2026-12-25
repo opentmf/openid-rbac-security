@@ -14,13 +14,13 @@ import org.junit.jupiter.api.TestInstance.Lifecycle;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.opentmf.security.util.JwksServer;
 import org.opentmf.security.util.TestIssuer;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * Readiness follows the signing keys once the adopter opts in: a pod whose keys were never
@@ -65,12 +65,11 @@ class ServletJwksReadinessIT {
   }
 
   @LocalManagementPort int managementPort;
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @BeforeAll
   void beforeAll() {
-    restTemplate = new RestTemplate();
-    restTemplate.setErrorHandler(response -> false);
+    restClient = new TestRestClient();
   }
 
   @AfterAll
@@ -121,6 +120,6 @@ class ServletJwksReadinessIT {
   }
 
   private ResponseEntity<String> get(String path) {
-    return restTemplate.getForEntity("http://localhost:" + managementPort + path, String.class);
+    return restClient.get("http://localhost:" + managementPort + path);
   }
 }

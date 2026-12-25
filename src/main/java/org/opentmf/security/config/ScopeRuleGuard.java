@@ -22,11 +22,13 @@ import org.springframework.beans.factory.InitializingBean;
 @RequiredArgsConstructor
 public class ScopeRuleGuard implements InitializingBean {
 
+  /** The bound properties, or {@code null} when no other auto-configuration bound them. */
   private final OpenTmfSecurityProperties properties;
 
   @Override
   public void afterPropertiesSet() {
-    if (TokenScopes.from(CommonConfig.resolveIssuers(properties)).readsAnyScope()) {
+    if (properties == null
+        || TokenScopes.from(CommonConfig.resolveIssuers(properties)).readsAnyScope()) {
       return;
     }
     check(OpenTmfSecurityProperties.PREFIX + ".secure-endpoints",

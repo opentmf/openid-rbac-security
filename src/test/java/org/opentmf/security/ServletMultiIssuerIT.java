@@ -10,6 +10,7 @@ import org.junit.jupiter.api.TestInstance;
 import org.junit.jupiter.api.TestInstance.Lifecycle;
 import org.opentmf.security.jwt.JwtService;
 import org.opentmf.security.util.TestIssuer;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
@@ -23,8 +24,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * Servlet multi-issuer matrix: two issuers with deliberately different token shapes are trusted
@@ -52,12 +51,10 @@ class ServletMultiIssuerIT {
   static final TestIssuer BETA = TestIssuer.create("beta", "https://beta.example.test/realms/main");
   static final String BETA_AUDIENCE = "catalog-api";
 
-  private static final ResponseErrorHandler NEVER_ERROR = response -> false;
-
   @LocalServerPort int serverPort;
   @LocalManagementPort int managementPort;
   @Autowired JwtService jwtService;
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @DynamicPropertySource
   static void trustBothIssuers(DynamicPropertyRegistry registry) {
@@ -74,9 +71,8 @@ class ServletMultiIssuerIT {
   }
 
   @BeforeAll
-  void initRestTemplate() {
-    restTemplate = new RestTemplate();
-    restTemplate.setErrorHandler(NEVER_ERROR);
+  void initRestClient() {
+    restClient = new TestRestClient();
   }
 
   @Test
@@ -192,8 +188,8 @@ class ServletMultiIssuerIT {
     headers.setContentType(MediaType.APPLICATION_JSON);
     String body = """
         {"model":"%s","color":"Green","builtYear":2023}""".formatted(model);
-    return restTemplate.exchange(main("/car"), HttpMethod.POST,
-        new HttpEntity<>(body, headers), String.class);
+    return restClient.exchange(main("/car"), HttpMethod.POST,
+        new HttpEntity<>(body, headers));
   }
 
   /** Reads a model that is never created, so the outcome depends only on security. */
@@ -204,7 +200,7 @@ class ServletMultiIssuerIT {
   private ResponseEntity<String> getWithToken(String url, String token) {
     HttpHeaders headers = new HttpHeaders();
     headers.setBearerAuth(token);
-    return restTemplate.exchange(url, HttpMethod.GET, new HttpEntity<>(headers), String.class);
+    return restClient.exchange(url, HttpMethod.GET, new HttpEntity<>(headers));
   }
 
   private String main(String path) {

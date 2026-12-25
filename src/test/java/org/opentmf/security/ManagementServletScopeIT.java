@@ -14,6 +14,7 @@ import org.opentmf.security.ScopeCells.Caller;
 import org.opentmf.security.ScopeCells.Cell;
 import org.opentmf.security.ScopeCells.Issuer;
 import org.opentmf.security.util.TestIssuer;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalManagementPort;
@@ -21,11 +22,8 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.ResponseErrorHandler;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * Scope support on the servlet stack's management port: every cell of
@@ -45,10 +43,8 @@ class ManagementServletScopeIT {
 
   static final Map<Issuer, TestIssuer> ISSUERS = ScopeCells.issuers("servlet-management-scope");
 
-  private static final ResponseErrorHandler NEVER_ERROR = response -> false;
-
   @LocalManagementPort int managementPort;
-  RestTemplate restTemplate;
+  TestRestClient restClient;
 
   @DynamicPropertySource
   static void configure(DynamicPropertyRegistry registry) {
@@ -58,8 +54,7 @@ class ManagementServletScopeIT {
 
   @BeforeAll
   void beforeAll() {
-    restTemplate = new RestTemplate(new JdkClientHttpRequestFactory());
-    restTemplate.setErrorHandler(NEVER_ERROR);
+    restClient = new TestRestClient();
   }
 
   static Stream<Cell> cells() {
@@ -89,10 +84,9 @@ class ManagementServletScopeIT {
     if (token != null) {
       headers.setBearerAuth(token);
     }
-    return restTemplate.exchange(
+    return restClient.exchange(
         URI.create("http://localhost:" + managementPort + path),
         HttpMethod.valueOf(method),
-        new HttpEntity<>(headers),
-        String.class);
+        new HttpEntity<>(headers));
   }
 }

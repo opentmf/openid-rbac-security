@@ -6,13 +6,13 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.opentmf.security.util.JwksServer;
 import org.opentmf.security.util.TestIssuer;
+import org.opentmf.security.util.TestRestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalManagementPort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.springframework.web.client.RestTemplate;
 
 /**
  * The guarantee behind the default: without the opt-in nothing in health or readiness changes
@@ -56,16 +56,14 @@ class ServletJwksReadinessOptOutIT {
 
   @Test
   void withoutTheOptIn_aColdOutageChangesNeitherHealthNorReadiness() {
-    RestTemplate restTemplate = new RestTemplate();
-    restTemplate.setErrorHandler(response -> false);
+    TestRestClient restClient = new TestRestClient();
 
-    ResponseEntity<String> health = restTemplate.getForEntity(
-        "http://localhost:" + managementPort + "/actuator/health", String.class);
-    ResponseEntity<String> readiness = restTemplate.getForEntity(
-        "http://localhost:" + managementPort + "/actuator/health/readiness", String.class);
-    ResponseEntity<String> keys = restTemplate.getForEntity(
-        "http://localhost:" + managementPort + "/actuator/metrics/opentmf.security.jwks.keys",
-        String.class);
+    ResponseEntity<String> health = restClient.get(
+        "http://localhost:" + managementPort + "/actuator/health");
+    ResponseEntity<String> readiness = restClient.get(
+        "http://localhost:" + managementPort + "/actuator/health/readiness");
+    ResponseEntity<String> keys = restClient.get(
+        "http://localhost:" + managementPort + "/actuator/metrics/opentmf.security.jwks.keys");
 
     assertThat(health.getStatusCode().value()).isEqualTo(200);
     assertThat(health.getBody()).doesNotContain("\"jwks\"");

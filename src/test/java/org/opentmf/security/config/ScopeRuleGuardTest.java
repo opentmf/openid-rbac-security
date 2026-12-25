@@ -160,6 +160,19 @@ class ScopeRuleGuardTest {
         .run(context -> assertThat(context).hasNotFailed());
   }
 
+  /**
+   * An application that switches the library off excludes its auto-configurations. One that leaves
+   * only this one in place has no security properties to check and starts, as on 3.3.0.
+   */
+  @Test
+  void theAutoConfigurationOnItsOwn_bindsNoSecurityProperties_andStarts() {
+    new WebApplicationContextRunner()
+        .withConfiguration(AutoConfigurations.of(AccessRuleBindingAutoConfiguration.class))
+        .run(context -> assertThat(context)
+            .hasNotFailed()
+            .doesNotHaveBean(OpenTmfSecurityProperties.class));
+  }
+
   private static OpenTmfSecurityProperties singleIssuer(String scopeClaim) {
     OpenTmfSecurityProperties properties = new OpenTmfSecurityProperties();
     properties.setJwkSetUri(JWK_SET);
