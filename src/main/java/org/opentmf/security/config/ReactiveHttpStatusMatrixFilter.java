@@ -26,8 +26,12 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class ReactiveHttpStatusMatrixFilter implements WebFilter {
 
-  /** The exchange attribute a proceeding request carries its route under; see the servlet twin. */
-  public static final String ROUTE_ATTRIBUTE = ServletHttpStatusMatrixFilter.ROUTE_ATTRIBUTE;
+  /**
+   * The exchange attribute a proceeding request carries its route under. It is the servlet twin's
+   * value, but not read from there: that would load a servlet filter, and a reactive application
+   * has no servlet API.
+   */
+  public static final String ROUTE_ATTRIBUTE = SupportedMethods.class.getName();
 
   private final ReactiveSupportedMethodsResolver resolver;
 

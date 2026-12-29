@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.5.0] - 2026-12-29
+
+### Fixed
+- **A reactive application without the servlet API on its class path starts again.** Since 3.1.0 it failed at startup with `NoClassDefFoundError: jakarta/servlet/Filter`, because a class of the reactive stack read a constant from its servlet twin. Applications that have the servlet API on the class path were not affected.
+
 ## [3.4.0] - 2026-12-26
 
 Access rules can demand scopes as well as roles, and can ask for all entries of a list instead of any one. **Adopter checklist: the BOM bump, and nothing else.** No property is required, no request is answered differently, and the authorities of a caller are the same as on 3.3.0, also after `scope-claim` is set. See "Scopes" in the README.
