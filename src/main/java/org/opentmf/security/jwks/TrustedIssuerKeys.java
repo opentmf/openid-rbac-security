@@ -37,6 +37,11 @@ public class TrustedIssuerKeys {
     return issuers;
   }
 
+  /** The configured names of the issuers, in the same order. */
+  public List<String> names() {
+    return issuers.stream().map(IssuerKeys::name).toList();
+  }
+
   /** The keys of the resolved issuer at the given position. */
   public IssuerKeys forIssuer(int index, ResolvedIssuer issuer) {
     IssuerKeys keys = issuers.get(index);

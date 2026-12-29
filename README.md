@@ -385,6 +385,8 @@ it.
 Prometheus: `opentmf_security_jwks_keys`, `opentmf_security_jwks_keys_age_seconds`,
 `opentmf_security_jwks_fetch_failures_total`.
 
+For the requests themselves, see [Metrics of refused requests](#metrics-of-refused-requests).
+
 **The boot line** names the host and the route, so a proxy problem is readable at boot:
 
 ```
@@ -653,6 +655,84 @@ Convergence happens at the renderer instead of the dispatch path — same single
 A consumer-supplied entry point or denied handler applies to the **main port only**. The management-port chain keeps the RFC 6750 defaults (status + `WWW-Authenticate`, empty body): it serves probes and scrapers that read status codes, not bodies.
 
 That is about *custom rendering*, not about status codes. The management port follows the same [HTTP-status matrix](#the-http-status-matrix) as the main port, answered from the management context's own handler mappings: an actuator path that is not exposed answers **404**, a method the actuator does not serve on an exposed path **405**, and only then 401/403. Its 404/405 bodies are rendered through the management context's exception resolvers, which on the servlet stack walk up to the main context's — so your `@ControllerAdvice` renders them there too. If you alert on 401/403s from the management port, add 404 and 405 to the alert.
+
+## Metrics of refused requests
+
+Since 3.5.0 the library counts the requests it refuses, by reason and by login service, so that a
+dashboard can tell a client with an expired token from a key rotation that went wrong. The counters
+are always on when Micrometer is present, need no property, and change no answer.
+
+| meter | type | labels | meaning |
+|---|---|---|---|
+| `opentmf.security.requests.refused` | counter | `reason`, `issuer` | requests answered `401`, `403` or, for want of signing keys, `503` |
+| `opentmf.security.tokens.accepted` | counter | `issuer` | bearer tokens that passed every check of their issuer |
+
+Prometheus: `opentmf_security_requests_refused_total`, `opentmf_security_tokens_accepted_total`.
+
+**`issuer`** is the login service's name in your configuration, the same value as on the
+`opentmf.security.jwks.*` meters: `issuers[].name`, or the entry's `issuer` when it has no name, or
+`single-issuer` when only `jwk-set-uri` is set. It is `other` when no configured login service
+applies. It is never a value taken from a token.
+
+**`reason`** is one of these:
+
+| answer | `reason` | the request |
+|---|---|---|
+| `401` | `no_token` | carries no bearer token |
+| `401` | `unreadable` | carries an `Authorization` header or a token that cannot be parsed |
+| `401` | `unknown_issuer` | carries a token of an issuer that is not configured |
+| `401` | `unknown_key` | carries a token whose key the login service does not publish |
+| `401` | `bad_signature` | carries a token whose signature does not match the login service's key |
+| `401` | `expired` | carries a token that has run out |
+| `401` | `not_yet_valid` | carries a token whose `nbf` is in the future |
+| `401` | `wrong_audience` | carries a token for none of the issuer's `audiences` |
+| `401` | `other` | was refused for a reason without a name of its own, such as an unsigned token |
+| `403` | `missing_role` | comes from a caller without the roles the rule names |
+| `403` | `missing_scope` | comes from a caller with the roles, but without the scopes the rule names |
+| `403` | `denied` | was denied otherwise: a blacklisted path, a path without a rule, a check of your own |
+| `503` | `keys_unavailable` | could not be checked, because the [signing keys are unavailable](#the-503-when-the-keys-are-unavailable) |
+
+All series exist from the start with the value 0, so the first refusal already shows as an increase,
+and no request can add one. There are 11 refusal series for each login service and 7 for `other`:
+18 with one login service, 29 with two, 40 with three. The main port and the management port count
+into the same series.
+
+A request counts once, with the reason of its first refusal. `opentmf.security.tokens.accepted`
+counts tokens, not successful requests: a request that is accepted and then denied by a rule is in
+both counters. Both counters start again at 0 when the pod restarts, like every counter; use
+`rate()` or `increase()` on them.
+
+To turn them off, use Spring Boot's own switch, for example
+`management.metrics.enable.opentmf.security.requests: false`.
+
+### What the counters cannot tell apart
+
+- `unknown_key` also covers a signing algorithm the library does not accept and an encrypted token:
+  the JWT library reports all three the same way.
+- With `jwk-set-uri` alone the issuer is not checked. A foreign token then shows as `unknown_key`,
+  never as `unknown_issuer`.
+- `unknown_issuer` also covers a token without an issuer.
+- For `unknown_key` and `bad_signature`, `issuer` is the login service the token claims to come from.
+  That is not proven: anybody can write its name into a token.
+- A token with several faults counts once, `wrong_audience` before `expired`, because a fresh token
+  does not cure the audience.
+- A `401` or `403` that your application raises and renders itself, for example in a
+  `@RestControllerAdvice`, is not seen. Nor is a token your application decodes itself, through
+  `JwtService` or the decoder bean.
+- An entry point that your application sets through a Spring Security `Customizer` bean, not as an
+  `AuthenticationEntryPoint` or `ServerAuthenticationEntryPoint` bean, keeps answering, but the
+  library cannot watch it. These are then not counted: `no_token`, `unknown_issuer`, a header that
+  cannot be parsed and, with several login services, a token that cannot be parsed. On the servlet
+  stack this applies when a `Customizer` configures the resource server; on the reactive stack,
+  whenever there is a `Customizer` for `ServerHttpSecurity` or its resource server. Declare the
+  entry point as a bean to have everything counted.
+- A token bound to a DPoP key but sent as a plain bearer token is refused by Spring Security's servlet
+  filter after it was accepted. It counts as accepted and as `other`, with the issuer `other`. The
+  reactive stack does not refuse it.
+- A request with the `DPoP` scheme whose proof fails, where Spring Security handles that scheme, is
+  answered by a handler of its own and is not counted.
+- `404` and `405` of the [status matrix](#the-http-status-matrix) are not refusals and are not
+  counted.
 
 ## The HTTP-status matrix
 

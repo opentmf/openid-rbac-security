@@ -1,10 +1,12 @@
 package org.opentmf.security.config;
 
 import java.util.List;
+import org.opentmf.security.metrics.ReactiveRefusals;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorityReactiveAuthorizationManager;
 import org.springframework.security.authorization.AuthorizationResult;
 import org.springframework.security.config.web.server.ServerHttpSecurity.AuthorizeExchangeSpec;
+import reactor.core.publisher.Mono;
 
 /**
  * Reactive twin of {@link ServletAccessRules}: registers a section's {@code secure-endpoints} on
@@ -29,13 +31,16 @@ public final class ReactiveAccessRules {
       for (HttpMethod method : EndpointRules.httpMethodsFor(check.endpoint())) {
         var matched = exchanges.pathMatchers(method, check.endpoint().getPath());
         if (check.requirement().isAnyRoleOnly()) {
-          matched.hasAnyAuthority(check.endpoint().getRoles());
+          // The very manager hasAnyAuthority(..) installs.
+          matched.access(ReactiveRefusals.notingTheReason(
+              AuthorityReactiveAuthorizationManager.hasAnyAuthority(check.endpoint().getRoles())));
         } else {
           // No authentication at all is a denial, as it is for Spring's own authority check.
-          matched.access((authentication, context) -> authentication
-              .map(check::grants)
-              .defaultIfEmpty(false)
-              .<AuthorizationResult>map(AuthorizationDecision::new));
+          matched.access(ReactiveRefusals.notingTheReason((authentication, context) ->
+              authentication
+                  .map(check::decide)
+                  .switchIfEmpty(Mono.fromSupplier(() -> check.decide(null)))
+                  .cast(AuthorizationResult.class)));
         }
       }
     }

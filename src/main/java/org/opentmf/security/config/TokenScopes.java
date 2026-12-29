@@ -3,6 +3,7 @@ package org.opentmf.security.config;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.opentmf.security.jwt.JwtUtil;
 import org.springframework.security.core.Authentication;
@@ -106,14 +107,22 @@ public final class TokenScopes {
    * @return the issuer's configured name, or {@code unknown}
    */
   public String issuerName(Authentication authentication) {
+    return configuredIssuer(authentication).orElse(UNKNOWN_ISSUER);
+  }
+
+  /**
+   * The configured name of the issuer whose token the authentication carries.
+   *
+   * @param authentication the caller, or {@code null}
+   * @return the issuer's configured name, or empty when no configured issuer applies
+   */
+  public Optional<String> configuredIssuer(Authentication authentication) {
     if (authentication == null || !(authentication.getPrincipal() instanceof Jwt jwt)) {
-      return UNKNOWN_ISSUER;
+      return Optional.empty();
     }
-    if (!routedByIssuer) {
-      return singleIssuerName;
-    }
-    String issuer = jwt.getClaimAsString(JwtClaimNames.ISS);
-    return issuer == null ? UNKNOWN_ISSUER : nameByIssuer.getOrDefault(issuer, UNKNOWN_ISSUER);
+    return routedByIssuer
+        ? Optional.ofNullable(jwt.getClaimAsString(JwtClaimNames.ISS)).map(nameByIssuer::get)
+        : Optional.of(singleIssuerName);
   }
 
   /**

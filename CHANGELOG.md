@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [3.5.0] - 2026-12-29
 
+The library counts the requests it refuses, by reason and by login service. **Adopter checklist: the BOM bump, and nothing else.** No property is required, no request is answered differently, and the meters of 3.3.0 keep their names, types, units and labels. See "Metrics of refused requests" in the README.
+
+### Added
+- **`opentmf.security.requests.refused`**, a counter with the labels `reason` and `issuer`: every request answered `401`, `403` or, for want of signing keys, `503`. `reason` is one of 13 fixed values: `no_token`, `unreadable`, `unknown_issuer`, `unknown_key`, `bad_signature`, `expired`, `not_yet_valid`, `wrong_audience`, `other`, `missing_role`, `missing_scope`, `denied`, `keys_unavailable`. `issuer` is the login service's configured name, as on the `opentmf.security.jwks.*` meters, or `other`; nothing a token carries becomes a label. Prometheus: `opentmf_security_requests_refused_total`.
+- **`opentmf.security.tokens.accepted`**, a counter with the label `issuer`: the bearer tokens that passed every check of their issuer. A token that a rule then denies is in it. Prometheus: `opentmf_security_tokens_accepted_total`.
+- Both are always on when Micrometer is present, on servlet and reactive, for the main and the management port together. All series are registered at 0 at startup and none is added later: 18 refusal series with one login service, 29 with two, 40 with three. `management.metrics.enable.*` turns them off.
+
+An application's own `AuthenticationEntryPoint` and `AccessDeniedHandler`, or their reactive twins, are called with the same arguments as before, and their answers are unchanged.
+
 ### Fixed
 - **A reactive application without the servlet API on its class path starts again.** Since 3.1.0 it failed at startup with `NoClassDefFoundError: jakarta/servlet/Filter`, because a class of the reactive stack read a constant from its servlet twin. Applications that have the servlet API on the class path were not affected.
 

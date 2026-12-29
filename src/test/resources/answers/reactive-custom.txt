@@ -1,0 +1,102 @@
+### no token
+HTTP/1.1 401 Unauthorized
+X-Handled-By: application
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 0
+Referrer-Policy: no-referrer
+content-length: 243
+connection: close
+
+org.springframework.security.authentication.AuthenticationCredentialsNotFoundException: Not Authenticated
+org.springframework.security.authentication.InsufficientAuthenticationException: Full authentication is required to access this resource
+### malformed header
+HTTP/1.1 401 Unauthorized
+X-Handled-By: application
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 0
+Referrer-Policy: no-referrer
+content-length: 98
+connection: close
+
+org.springframework.security.oauth2.core.OAuth2AuthenticationException: Bearer token is malformed
+### not a token
+HTTP/1.1 401 Unauthorized
+X-Handled-By: application
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 0
+Referrer-Policy: no-referrer
+content-length: 211
+connection: close
+
+org.springframework.security.oauth2.server.resource.InvalidBearerTokenException: Invalid JWT serialization: Missing dot delimiter(s)
+java.text.ParseException: Invalid JWT serialization: Missing dot delimiter(s)
+### run out
+HTTP/1.1 401 Unauthorized
+X-Handled-By: application
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 0
+Referrer-Policy: no-referrer
+content-length: 217
+connection: close
+
+org.springframework.security.oauth2.server.resource.InvalidBearerTokenException: Jwt expired at 2025-01-01T00:00:00Z
+org.springframework.security.oauth2.jwt.JwtValidationException: Jwt expired at 2025-01-01T00:00:00Z
+### wrong audience
+HTTP/1.1 401 Unauthorized
+X-Handled-By: application
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 0
+Referrer-Policy: no-referrer
+content-length: 199
+connection: close
+
+org.springframework.security.oauth2.server.resource.InvalidBearerTokenException: The aud claim is not valid
+org.springframework.security.oauth2.jwt.JwtValidationException: The aud claim is not valid
+### unknown issuer
+HTTP/1.1 401 Unauthorized
+X-Handled-By: application
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 0
+Referrer-Policy: no-referrer
+content-length: 115
+connection: close
+
+org.springframework.security.oauth2.server.resource.InvalidBearerTokenException: Invalid issuer https://other.test
+### missing role
+HTTP/1.1 403 Forbidden
+X-Handled-By: application
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-XSS-Protection: 0
+Referrer-Policy: no-referrer
+content-length: 73
+connection: close
+
+org.springframework.security.access.AccessDeniedException: Access Denied

@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import lombok.RequiredArgsConstructor;
 import org.opentmf.security.config.ServletErrorRenderer;
+import org.opentmf.security.metrics.ServletRefusals;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -34,6 +35,8 @@ public class ServletKeyOutageFilter extends OncePerRequestFilter {
     try {
       chain.doFilter(request, response);
     } catch (JwkSetUnavailableException unavailable) {
+      // The decoder counted this refusal; an error page the rules refuse is not a second one.
+      ServletRefusals.markCounted(request);
       renderer.render(request, response, HttpStatus.SERVICE_UNAVAILABLE,
           unavailable.getHeaders(), unavailable);
     }

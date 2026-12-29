@@ -3,6 +3,7 @@ package org.opentmf.security.config;
 import lombok.RequiredArgsConstructor;
 import org.opentmf.security.jwks.JwkSetWarmer;
 import org.opentmf.security.jwks.TrustedIssuerKeys;
+import org.opentmf.security.metrics.RequestTally;
 import org.opentmf.security.model.OpenTmfSecurityProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -27,6 +28,12 @@ public class JwksAutoConfiguration {
   @ConditionalOnMissingBean
   TrustedIssuerKeys trustedIssuerKeys() {
     return new TrustedIssuerKeys(properties);
+  }
+
+  /** Counts refused requests and accepted tokens; one for both stacks and both ports. */
+  @Bean
+  RequestTally openTmfSecurityRequestTally(TrustedIssuerKeys trustedIssuerKeys) {
+    return new RequestTally(trustedIssuerKeys.names());
   }
 
   /**

@@ -2,6 +2,7 @@ package org.opentmf.security.config;
 
 import lombok.RequiredArgsConstructor;
 import org.opentmf.security.jwks.TrustedIssuerKeys;
+import org.opentmf.security.metrics.RequestTally;
 import org.opentmf.security.model.OpenTmfSecurityProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -24,8 +25,10 @@ public class ServletJwtAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  ServletJwtSupport servletJwtSupport(TrustedIssuerKeys trustedIssuerKeys) {
-    return new ServletJwtSupport(openTmfSecurityProperties, trustedIssuerKeys);
+  ServletJwtSupport servletJwtSupport(
+      TrustedIssuerKeys trustedIssuerKeys, RequestTally requestTally) {
+    return new ServletJwtSupport(
+        openTmfSecurityProperties, trustedIssuerKeys, requestTally);
   }
 
   /**

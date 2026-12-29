@@ -3,6 +3,7 @@ package org.opentmf.security.config;
 import java.util.List;
 import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
+import org.opentmf.security.metrics.RefusalReason;
 import org.opentmf.security.model.Match;
 import org.opentmf.security.model.OpenTmfSecurityProperties;
 import org.opentmf.security.model.OpenTmfSecurityProperties.Management;
@@ -85,26 +86,41 @@ public final class AccessRuleCheck {
   }
 
   /**
-   * Decides the rule for one caller. A denial is explained in the log at {@code DEBUG}, in
-   * configuration values only; the response says nothing more than any other {@code 403}.
+   * Decides the rule for one caller; see {@link #decide}.
    *
    * @param authentication the caller, or {@code null} when there is none
    * @return whether the caller is authenticated and holds what the rule names
    */
   public boolean grants(Authentication authentication) {
+    return decide(authentication).isGranted();
+  }
+
+  /**
+   * Decides the rule for one caller. A denial is explained in the log at {@code DEBUG}, in
+   * configuration values only; the response says nothing more than any other {@code 403}. A
+   * caller that lacks both the roles and the scopes is denied for its roles.
+   *
+   * @param authentication the caller, or {@code null} when there is none
+   * @return the decision; granted when the caller is authenticated and holds what the rule names
+   */
+  public AccessRuleDecision decide(Authentication authentication) {
     if (authentication == null || !authentication.isAuthenticated()) {
-      return false;
+      return AccessRuleDecision.denied(RefusalReason.DENIED);
     }
     Set<String> scopes =
         requirement.namesScopes() ? tokenScopes.of(authentication) : Set.of();
-    boolean granted = requirement.grants(
-        AuthorityUtils.authorityListToSet(authentication.getAuthorities()), scopes);
-    if (!granted && log.isDebugEnabled()) {
+    boolean holdsRoles = requirement.grantsRoles(
+        AuthorityUtils.authorityListToSet(authentication.getAuthorities()));
+    if (holdsRoles && requirement.grantsScopes(scopes)) {
+      return AccessRuleDecision.GRANTED;
+    }
+    if (log.isDebugEnabled()) {
       log.debug("Access denied by the rule {} {}, which requires {}; the caller's token is from"
               + " issuer '{}'.",
           endpoint.getMethod(), endpoint.getPath(), requirement.describe(),
           tokenScopes.issuerName(authentication));
     }
-    return granted;
+    return AccessRuleDecision.denied(
+        holdsRoles ? RefusalReason.MISSING_SCOPE : RefusalReason.MISSING_ROLE);
   }
 }

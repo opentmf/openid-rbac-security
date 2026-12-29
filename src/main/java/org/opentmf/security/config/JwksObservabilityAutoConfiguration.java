@@ -6,6 +6,8 @@ import org.opentmf.security.jwks.JwksHealthContributor;
 import org.opentmf.security.jwks.JwksMetrics;
 import org.opentmf.security.jwks.JwksReadinessGroupPostProcessor;
 import org.opentmf.security.jwks.TrustedIssuerKeys;
+import org.opentmf.security.metrics.RequestMetrics;
+import org.opentmf.security.metrics.RequestTally;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
@@ -16,10 +18,10 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
 /**
- * What the signing keys tell the platform: the {@code jwks} health contributor and its readiness
+ * What the library tells the platform: the {@code jwks} health contributor and its readiness
  * membership behind {@code opentmf.security.jwks.readiness} (off by default — no adopter's health
- * or readiness changes without a decision), and the per-issuer metrics, always on when Micrometer
- * is present. Each half is conditional on its own classes, so an adopter without actuator health
+ * or readiness changes without a decision), and the metrics of the signing keys and of the
+ * requests, always on when Micrometer is present. Each half is conditional on its own classes, so an adopter without actuator health
  * or without Micrometer is unaffected.
  *
  * @author Gokhan Demir
@@ -57,6 +59,11 @@ public class JwksObservabilityAutoConfiguration {
     @Bean
     JwksMetrics jwksMetrics(TrustedIssuerKeys keys) {
       return new JwksMetrics(keys.issuers(), Clock.systemUTC());
+    }
+
+    @Bean
+    RequestMetrics openTmfSecurityRequestMetrics(RequestTally tally) {
+      return new RequestMetrics(tally);
     }
   }
 }

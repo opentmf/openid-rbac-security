@@ -103,6 +103,7 @@ public class ServletManagementSecurityAutoConfiguration {
   @Order(Ordered.HIGHEST_PRECEDENCE)
   SecurityFilterChain managementSecurityFilterChain(HttpSecurity http) {
     log.info("Registering JWT-authenticated SecurityFilterChain for the management port.");
+    boolean customized = ServletJwtSupport.isCustomized(http);
     var resolver = new ServletSupportedMethodsResolver(this::managementHandlerMappings);
     warmer.register(resolver::warmUp);
     return http
@@ -122,7 +123,7 @@ public class ServletManagementSecurityAutoConfiguration {
             BearerTokenAuthenticationFilter.class)
         .authorizeHttpRequests(this::applyManagementAuthorization)
         .exceptionHandling(handling -> configureDeniedHandler(handling, resolver))
-        .oauth2ResourceServer(this::configureResourceServer)
+        .oauth2ResourceServer(oauth2 -> configureResourceServer(oauth2, customized))
         .build();
   }
 
@@ -131,8 +132,10 @@ public class ServletManagementSecurityAutoConfiguration {
     return server != null && request.getLocalPort() == server.port();
   }
 
-  private void configureResourceServer(OAuth2ResourceServerConfigurer<HttpSecurity> oauth2) {
+  private void configureResourceServer(
+      OAuth2ResourceServerConfigurer<HttpSecurity> oauth2, boolean customized) {
     servletJwtSupport.apply(oauth2);
+    servletJwtSupport.countEntryPoint(oauth2, null, customized);
   }
 
   /**
@@ -142,11 +145,11 @@ public class ServletManagementSecurityAutoConfiguration {
    * body) rather than the framework's default error page for a non-bearer caller — decorated so
    * that an authenticated plain {@code OPTIONS} gets Spring's own answer, as on the main port.
    */
-  private static void configureDeniedHandler(
+  private void configureDeniedHandler(
       ExceptionHandlingConfigurer<HttpSecurity> handling,
       ServletSupportedMethodsResolver resolver) {
-    handling.accessDeniedHandler(
-        new OptionsAccessDeniedHandler(new BearerTokenAccessDeniedHandler(), resolver));
+    handling.accessDeniedHandler(new OptionsAccessDeniedHandler(
+        servletJwtSupport.getRefusals().counting(new BearerTokenAccessDeniedHandler()), resolver));
   }
 
   private final SupportedMethodsWarmer warmer = new SupportedMethodsWarmer();

@@ -2,9 +2,13 @@ package org.opentmf.security.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.micrometer.core.instrument.Meter;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.opentmf.security.jwks.JwksMetrics;
+import org.opentmf.security.metrics.RequestMetrics;
+import org.opentmf.security.metrics.RequestTally;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.availability.ApplicationAvailabilityAutoConfiguration;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroups;
@@ -102,6 +106,56 @@ class JwksObservabilityAutoConfigurationTest {
     });
   }
 
+  /** Name, type, unit and labels: what a dashboard or an alert of an adopter is written against. */
+  @Test
+  void theMetersOfRelease340_areUnchanged() {
+    runner.run(context -> {
+      List<String> meters = context.getBean(MeterRegistry.class).getMeters().stream()
+          .map(Meter::getId)
+          .filter(id -> id.getName().startsWith("opentmf.security.jwks"))
+          .map(id -> id.getName() + " " + id.getType() + " " + id.getBaseUnit() + " " + id.getTags())
+          .sorted()
+          .toList();
+
+      assertThat(meters).containsExactly(
+          "opentmf.security.jwks.fetch.failures COUNTER null [tag(issuer=single-issuer)]",
+          "opentmf.security.jwks.keys GAUGE null [tag(issuer=single-issuer)]",
+          "opentmf.security.jwks.keys.age GAUGE seconds [tag(issuer=single-issuer)]");
+    });
+  }
+
+  /** What a dashboard is written against, as is the list above: name, type, unit and labels. */
+  @Test
+  void theRequestCounters_areBound_withFixedLabels() {
+    runner.run(context -> {
+      List<String> meters = context.getBean(MeterRegistry.class).getMeters().stream()
+          .map(Meter::getId)
+          .filter(id -> id.getName().startsWith("opentmf.security.requests")
+              || id.getName().startsWith("opentmf.security.tokens"))
+          .map(id -> id.getName() + " " + id.getType() + " " + id.getBaseUnit() + " " + id.getTags())
+          .toList();
+
+      assertThat(meters).hasSize(18 + 1)
+          .contains(
+              "opentmf.security.tokens.accepted COUNTER null [tag(issuer=single-issuer)]",
+              "opentmf.security.requests.refused COUNTER null"
+                  + " [tag(issuer=single-issuer), tag(reason=expired)]",
+              "opentmf.security.requests.refused COUNTER null"
+                  + " [tag(issuer=other), tag(reason=no_token)]");
+    });
+  }
+
+  @Test
+  void bootsOwnMeterSwitch_turnsTheRequestCountersOff() {
+    runner.withPropertyValues("management.metrics.enable.opentmf.security.requests=false")
+        .run(context -> {
+          MeterRegistry registry = context.getBean(MeterRegistry.class);
+          assertThat(registry.find("opentmf.security.requests.refused").meters()).isEmpty();
+          assertThat(registry.find("opentmf.security.tokens.accepted").meters()).hasSize(1);
+          assertThat(registry.find("opentmf.security.jwks.keys").meters()).hasSize(1);
+        });
+  }
+
   @Test
   void withoutMicrometer_theContextStarts_withoutMeters() {
     new WebApplicationContextRunner()
@@ -112,6 +166,8 @@ class JwksObservabilityAutoConfigurationTest {
         .run(context -> {
           assertThat(context).hasNotFailed();
           assertThat(context).doesNotHaveBean(JwksMetrics.class);
+          assertThat(context).doesNotHaveBean(RequestMetrics.class);
+          assertThat(context).hasSingleBean(RequestTally.class);
         });
   }
 }

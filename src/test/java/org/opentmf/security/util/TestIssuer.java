@@ -1,6 +1,7 @@
 package org.opentmf.security.util;
 
 import com.nimbusds.jose.JOSEException;
+import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.RSASSASigner;
@@ -8,6 +9,7 @@ import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -129,10 +131,34 @@ public final class TestIssuer {
     return sign(claims.build());
   }
 
+  /** Mints a token of this issuer that carries no signature at all ({@code alg: none}). */
+  public String mintUnsigned() {
+    return new PlainJWT(new JWTClaimsSet.Builder()
+        .issuer(issuer)
+        .subject("subject-of-" + issuer)
+        .expirationTime(Date.from(now().plusSeconds(3600)))
+        .build()).serialize();
+  }
+
+  /** Mints a token of this issuer whose header names another {@code typ} than {@code JWT}. */
+  public String mintTyped(String type, Consumer<JWTClaimsSet.Builder> customizer) {
+    JWTClaimsSet.Builder claims = new JWTClaimsSet.Builder()
+        .issuer(issuer)
+        .subject("subject-of-" + issuer)
+        .expirationTime(Date.from(now().plusSeconds(3600)));
+    customizer.accept(claims);
+    return sign(claims.build(), new JOSEObjectType(type));
+  }
+
   private String sign(JWTClaimsSet claims) {
+    return sign(claims, null);
+  }
+
+  private String sign(JWTClaimsSet claims, JOSEObjectType type) {
     try {
       SignedJWT jwt = new SignedJWT(
-          new JWSHeader.Builder(JWSAlgorithm.RS256).keyID(signingKey.getKeyID()).build(),
+          new JWSHeader.Builder(JWSAlgorithm.RS256)
+              .keyID(signingKey.getKeyID()).type(type).build(),
           claims);
       jwt.sign(new RSASSASigner(signingKey));
       return jwt.serialize();

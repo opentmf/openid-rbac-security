@@ -79,14 +79,16 @@ final class JwtDecoderFactory {
       validators.add(new JwtIssuerValidator(issuer.issuer()));
     }
     if (!issuer.audiences().isEmpty()) {
-      validators.add(audienceValidator(issuer.audiences()));
+      validators.add(audienceValidator(issuer));
     }
     return validators.isEmpty() ? Optional.empty() : Optional.of(validators);
   }
 
-  private static OAuth2TokenValidator<Jwt> audienceValidator(List<String> accepted) {
-    Predicate<List<String>> carriesAnAcceptedAudience =
-        audience -> audience != null && !Collections.disjoint(audience, accepted);
+  /** The entry's audience check; without configured audiences it accepts every token. */
+  static OAuth2TokenValidator<Jwt> audienceValidator(ResolvedIssuer issuer) {
+    List<String> accepted = issuer.audiences();
+    Predicate<List<String>> carriesAnAcceptedAudience = audience -> accepted.isEmpty()
+        || audience != null && !Collections.disjoint(audience, accepted);
     return new JwtClaimValidator<>(JwtClaimNames.AUD, carriesAnAcceptedAudience);
   }
 }

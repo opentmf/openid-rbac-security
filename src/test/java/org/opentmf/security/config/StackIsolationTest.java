@@ -19,6 +19,12 @@ import org.opentmf.security.jwks.KeyOutageAwareReactiveJwtDecoder;
 import org.opentmf.security.jwks.ReactiveKeyOutageFilter;
 import org.opentmf.security.jwks.ServletKeyOutageFilter;
 import org.opentmf.security.jwks.TrustedIssuerKeys;
+import org.opentmf.security.metrics.ReactiveRefusals;
+import org.opentmf.security.metrics.RefusalReason;
+import org.opentmf.security.metrics.RequestMetrics;
+import org.opentmf.security.metrics.RequestTally;
+import org.opentmf.security.metrics.ServletRefusals;
+import org.opentmf.security.metrics.TokenOutcomes;
 import org.opentmf.security.config.management.ServletManagementSecurityAutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.FilteredClassLoader;
@@ -150,7 +156,13 @@ class StackIsolationTest {
       JwkSetWarmer.class,
       JwksHealthContributor.class,
       JwksReadinessGroupPostProcessor.class,
-      JwksMetrics.class})
+      JwksMetrics.class,
+      AccessRuleDecision.class,
+      RefusalReason.class,
+      RequestTally.class,
+      RequestMetrics.class,
+      TokenOutcomes.class,
+      ServletRefusals.class})
   void servletClasses_nameNoWebFluxType(Class<?> type) throws IOException {
     assertThat(constantPoolOf(type))
         .doesNotContain("org/springframework/web/reactive")
@@ -181,11 +193,32 @@ class StackIsolationTest {
       JwkSetWarmer.class,
       JwksHealthContributor.class,
       JwksReadinessGroupPostProcessor.class,
-      JwksMetrics.class})
+      JwksMetrics.class,
+      AccessRuleDecision.class,
+      RefusalReason.class,
+      RequestTally.class,
+      RequestMetrics.class,
+      TokenOutcomes.class,
+      ReactiveRefusals.class})
   void reactiveClasses_nameNoSpringMvcOrServletType(Class<?> type) throws IOException {
     assertThat(constantPoolOf(type))
         .doesNotContain("org/springframework/web/servlet")
         .doesNotContain("jakarta/servlet");
+  }
+
+  /** Micrometer is optional: what runs on every request must not need it. */
+  @ParameterizedTest
+  @ValueSource(classes = {
+      RefusalReason.class,
+      RequestTally.class,
+      TokenOutcomes.class,
+      ServletRefusals.class,
+      ReactiveRefusals.class,
+      ServletJwtSupport.class,
+      ReactiveJwtSupport.class,
+      JwksAutoConfiguration.class})
+  void requestCounting_namesNoMicrometerType(Class<?> type) throws IOException {
+    assertThat(constantPoolOf(type)).doesNotContain("io/micrometer");
   }
 
   /** The raw bytes of a compiled class, in which every referenced type appears verbatim. */

@@ -2,7 +2,6 @@ package org.opentmf.security.config;
 
 import java.util.List;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
 
@@ -37,8 +36,7 @@ public final class ServletAccessRules {
         if (check.requirement().isAnyRoleOnly()) {
           matched.hasAnyAuthority(check.endpoint().getRoles());
         } else {
-          matched.access((authentication, context) ->
-              new AuthorizationDecision(check.grants(authentication.get())));
+          matched.access((authentication, context) -> check.decide(authentication.get()));
         }
       }
     }
