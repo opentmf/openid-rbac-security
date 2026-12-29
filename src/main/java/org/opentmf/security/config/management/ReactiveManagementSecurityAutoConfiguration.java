@@ -95,6 +95,7 @@ public class ReactiveManagementSecurityAutoConfiguration {
 
   private void configureResourceServer(OAuth2ResourceServerSpec resourceServer) {
     reactiveJwtSupport.apply(resourceServer);
+    reactiveJwtSupport.countEntryPoint(resourceServer, null, applicationContext);
   }
 
   /**
@@ -102,10 +103,11 @@ public class ReactiveManagementSecurityAutoConfiguration {
    * covers every authorization denial on this port however the caller authenticated, decorated
    * for {@code OPTIONS}; see the servlet twin.
    */
-  private static void configureDeniedHandler(
+  private void configureDeniedHandler(
       ExceptionHandlingSpec handling, ReactiveSupportedMethodsResolver resolver) {
-    handling.accessDeniedHandler(
-        new OptionsServerAccessDeniedHandler(new BearerTokenServerAccessDeniedHandler(), resolver));
+    handling.accessDeniedHandler(new OptionsServerAccessDeniedHandler(
+        reactiveJwtSupport.getRefusals().counting(new BearerTokenServerAccessDeniedHandler()),
+        resolver));
   }
 
   private final SupportedMethodsWarmer warmer = new SupportedMethodsWarmer();

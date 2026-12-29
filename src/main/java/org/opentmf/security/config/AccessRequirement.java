@@ -48,7 +48,17 @@ public record AccessRequirement(
    * @return whether the caller holds what the rule names
    */
   public boolean grants(Collection<String> authorities, Set<String> tokenScopes) {
-    return holds(roles, rolesMatch, authorities) && holds(scopes, scopesMatch, tokenScopes);
+    return grantsRoles(authorities) && grantsScopes(tokenScopes);
+  }
+
+  /** Whether the caller holds the roles the rule names; true when it names none. */
+  boolean grantsRoles(Collection<String> authorities) {
+    return holds(roles, rolesMatch, authorities);
+  }
+
+  /** Whether the token carries the scopes the rule names; true when it names none. */
+  boolean grantsScopes(Set<String> tokenScopes) {
+    return holds(scopes, scopesMatch, tokenScopes);
   }
 
   private static boolean holds(Set<String> required, Match match, Collection<String> held) {

@@ -1,0 +1,102 @@
+### no token
+HTTP/1.1 401 
+X-Handled-By: application
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: text/plain;charset=ISO-8859-1
+Content-Length: 224
+Connection: close
+
+org.springframework.security.authentication.InsufficientAuthenticationException: Full authentication is required to access this resource
+org.springframework.security.authorization.AuthorizationDeniedException: Access Denied
+### malformed header
+HTTP/1.1 401 
+X-Handled-By: application
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: text/plain;charset=ISO-8859-1
+Content-Length: 98
+Connection: close
+
+org.springframework.security.oauth2.core.OAuth2AuthenticationException: Bearer token is malformed
+### not a token
+HTTP/1.1 401 
+X-Handled-By: application
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: text/plain;charset=ISO-8859-1
+Content-Length: 211
+Connection: close
+
+org.springframework.security.oauth2.server.resource.InvalidBearerTokenException: Invalid JWT serialization: Missing dot delimiter(s)
+java.text.ParseException: Invalid JWT serialization: Missing dot delimiter(s)
+### run out
+HTTP/1.1 401 
+X-Handled-By: application
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: text/plain;charset=ISO-8859-1
+Content-Length: 325
+Connection: close
+
+org.springframework.security.oauth2.server.resource.InvalidBearerTokenException: An error occurred while attempting to decode the Jwt: Jwt expired at 2025-01-01T00:00:00Z
+org.springframework.security.oauth2.jwt.JwtValidationException: An error occurred while attempting to decode the Jwt: Jwt expired at 2025-01-01T00:00:00Z
+### wrong audience
+HTTP/1.1 401 
+X-Handled-By: application
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: text/plain;charset=ISO-8859-1
+Content-Length: 307
+Connection: close
+
+org.springframework.security.oauth2.server.resource.InvalidBearerTokenException: An error occurred while attempting to decode the Jwt: The aud claim is not valid
+org.springframework.security.oauth2.jwt.JwtValidationException: An error occurred while attempting to decode the Jwt: The aud claim is not valid
+### unknown issuer
+HTTP/1.1 401 
+X-Handled-By: application
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: text/plain;charset=ISO-8859-1
+Content-Length: 96
+Connection: close
+
+org.springframework.security.oauth2.server.resource.InvalidBearerTokenException: Invalid issuer
+### missing role
+HTTP/1.1 403 
+X-Handled-By: application
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Type: text/plain;charset=ISO-8859-1
+Content-Length: 87
+Connection: close
+
+org.springframework.security.authorization.AuthorizationDeniedException: Access Denied

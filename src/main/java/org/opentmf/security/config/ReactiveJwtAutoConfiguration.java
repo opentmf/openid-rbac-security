@@ -3,6 +3,7 @@ package org.opentmf.security.config;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.opentmf.security.jwks.TrustedIssuerKeys;
+import org.opentmf.security.metrics.RequestTally;
 import org.opentmf.security.model.OpenTmfSecurityProperties;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -28,8 +29,10 @@ public class ReactiveJwtAutoConfiguration {
 
   @Bean
   @ConditionalOnMissingBean
-  ReactiveJwtSupport reactiveJwtSupport(TrustedIssuerKeys trustedIssuerKeys) {
-    return new ReactiveJwtSupport(openTmfSecurityProperties, trustedIssuerKeys);
+  ReactiveJwtSupport reactiveJwtSupport(
+      TrustedIssuerKeys trustedIssuerKeys, RequestTally requestTally) {
+    return new ReactiveJwtSupport(
+        openTmfSecurityProperties, trustedIssuerKeys, requestTally);
   }
 
   /**

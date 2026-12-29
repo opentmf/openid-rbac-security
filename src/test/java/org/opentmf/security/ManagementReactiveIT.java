@@ -1,6 +1,6 @@
 package org.opentmf.security;
 
-import static org.opentmf.security.util.TestImages.KEYCLOAK_IMAGE;
+import static org.opentmf.security.util.TestImages.keycloak;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import java.net.URI;
@@ -46,7 +46,7 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 @TestInstance(Lifecycle.PER_CLASS)
 class ManagementReactiveIT {
 
-  private static final KeycloakContainer KEYCLOAK = new KeycloakContainer(KEYCLOAK_IMAGE)
+  private static final KeycloakContainer KEYCLOAK = keycloak()
       .withRealmImportFile("realm/rehearsal.json");
 
   static {

@@ -6,6 +6,7 @@ import static org.springframework.security.config.Customizer.withDefaults;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.opentmf.security.jwks.ReactiveKeyOutageFilter;
+import org.opentmf.security.metrics.ReactiveRefusals;
 import org.opentmf.security.model.OpenTmfSecurityProperties;
 import org.opentmf.security.model.OtherEndpoints;
 import org.springframework.beans.factory.BeanFactoryUtils;
@@ -105,7 +106,8 @@ public class ReactiveSecurityAutoConfiguration {
         .addFilterBefore(new ReactiveKeyOutageFilter(), SecurityWebFiltersOrder.AUTHENTICATION)
         .authorizeExchange(applyOpenTmfSecurityDefinitions())
         .exceptionHandling(handling ->
-            configureExceptionHandling(handling, entryPoint, accessDeniedHandler, resolver))
+            configureExceptionHandling(handling, entryPoint, accessDeniedHandler, resolver,
+                reactiveJwtSupport.getRefusals()))
         .oauth2ResourceServer(configureResourceServer(entryPoint))
         .build();
   }
@@ -132,13 +134,15 @@ public class ReactiveSecurityAutoConfiguration {
       ExceptionHandlingSpec handling,
       ServerAuthenticationEntryPoint entryPoint,
       ServerAccessDeniedHandler consumerHandler,
-      ReactiveSupportedMethodsResolver resolver) {
+      ReactiveSupportedMethodsResolver resolver,
+      ReactiveRefusals refusals) {
     if (entryPoint != null) {
-      handling.authenticationEntryPoint(entryPoint);
+      handling.authenticationEntryPoint(refusals.counting(entryPoint));
     }
     ServerAccessDeniedHandler delegate =
         consumerHandler != null ? consumerHandler : new BearerTokenServerAccessDeniedHandler();
-    handling.accessDeniedHandler(new OptionsServerAccessDeniedHandler(delegate, resolver));
+    handling.accessDeniedHandler(
+        new OptionsServerAccessDeniedHandler(refusals.counting(delegate), resolver));
   }
 
   /**
@@ -154,9 +158,7 @@ public class ReactiveSecurityAutoConfiguration {
       ServerAuthenticationEntryPoint entryPoint) {
     return resourceServer -> {
       reactiveJwtSupport.apply(resourceServer);
-      if (entryPoint != null) {
-        resourceServer.authenticationEntryPoint(entryPoint);
-      }
+      reactiveJwtSupport.countEntryPoint(resourceServer, entryPoint, applicationContext);
     };
   }
 

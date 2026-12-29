@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.opentmf.security.util.TestImages.KEYCLOAK_IMAGE;
+import static org.opentmf.security.util.TestImages.keycloak;
 import static org.opentmf.security.util.TokenUtil.DIFFERENT_PROVIDER_TOKEN;
 import static org.opentmf.security.util.TokenUtil.EXPIRED_READER_TOKEN;
 
@@ -22,7 +22,7 @@ class ReactiveControllerIT extends BaseReactiveIT{
 
   static {
     @SuppressWarnings("resource")
-    KeycloakContainer keycloakContainer = new KeycloakContainer(KEYCLOAK_IMAGE).withRealmImportFile(
+    KeycloakContainer keycloakContainer = keycloak().withRealmImportFile(
             "realm/rehearsal.json");
     keycloakContainer.setPortBindings(List.of("8191:8080"));
     keycloakContainer.start();

@@ -2,10 +2,15 @@ package org.opentmf.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.opentmf.security.util.SecurityMeters.moved;
+import static org.opentmf.security.util.SecurityMeters.refused;
+import static org.opentmf.security.util.SecurityMeters.snapshot;
 
 import com.nimbusds.jwt.JWTClaimsSet;
+import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -18,6 +23,7 @@ import org.junit.jupiter.api.TestMethodOrder;
 import org.opentmf.security.api.reactive.ReactiveErrorRenderer;
 import org.opentmf.security.util.JwksServer;
 import org.opentmf.security.util.TestIssuer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalManagementPort;
@@ -74,6 +80,7 @@ class ReactiveJwksOutageIT {
 
   @LocalServerPort int serverPort;
   @LocalManagementPort int managementPort;
+  @Autowired MeterRegistry registry;
   WebTestClient client;
 
   @BeforeAll
@@ -98,6 +105,17 @@ class ReactiveJwksOutageIT {
     assertThat(response.getResponseHeaders().getContentType())
         .isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
     assertThat(new String(response.getResponseBody())).contains("\"status\":503");
+  }
+
+  @Order(15)
+  @Test
+  void cold_aBearerRequest_countsAsKeysUnavailable_onceAndUnderTheConfiguredName() {
+    Map<String, Double> before = snapshot(registry);
+
+    assertThat(get("/car/Mercedes", ISSUER.mint(writer())).getStatus().value()).isEqualTo(503);
+
+    assertThat(moved(before, snapshot(registry)))
+        .isEqualTo(Map.of(refused("keys_unavailable", "r-outage-idp"), 1.0));
   }
 
   @Order(20)

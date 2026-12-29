@@ -7,6 +7,7 @@ import static org.springframework.security.config.http.SessionCreationPolicy.STA
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.opentmf.security.jwks.ServletKeyOutageFilter;
+import org.opentmf.security.metrics.ServletRefusals;
 import org.opentmf.security.model.OpenTmfSecurityProperties;
 import org.opentmf.security.model.OtherEndpoints;
 import org.springframework.beans.factory.BeanFactoryUtils;
@@ -87,6 +88,7 @@ public class ServletSecurityAutoConfiguration {
   SecurityFilterChain servletSecurityFilterChain(HttpSecurity http) {
     var entryPoint = resolveUnique(authenticationEntryPoints, AuthenticationEntryPoint.class);
     var accessDeniedHandler = resolveUnique(accessDeniedHandlers, AccessDeniedHandler.class);
+    boolean customized = ServletJwtSupport.isCustomized(http);
     var resolver = new ServletSupportedMethodsResolver(this::handlerMappings);
     warmer.register(resolver::warmUp);
     return http
@@ -108,8 +110,9 @@ public class ServletSecurityAutoConfiguration {
             BearerTokenAuthenticationFilter.class)
         .authorizeHttpRequests(this::applyOpenTmfSecurityDefinitions)
         .exceptionHandling(handling ->
-            configureExceptionHandling(handling, entryPoint, accessDeniedHandler, resolver))
-        .oauth2ResourceServer(oauth2 -> configureResourceServer(oauth2, entryPoint))
+            configureExceptionHandling(handling, entryPoint, accessDeniedHandler, resolver,
+                servletJwtSupport.getRefusals()))
+        .oauth2ResourceServer(oauth2 -> configureResourceServer(oauth2, entryPoint, customized))
         .build();
   }
 
@@ -149,13 +152,15 @@ public class ServletSecurityAutoConfiguration {
       ExceptionHandlingConfigurer<HttpSecurity> handling,
       AuthenticationEntryPoint entryPoint,
       AccessDeniedHandler consumerHandler,
-      ServletSupportedMethodsResolver resolver) {
+      ServletSupportedMethodsResolver resolver,
+      ServletRefusals refusals) {
     if (entryPoint != null) {
-      handling.authenticationEntryPoint(entryPoint);
+      handling.authenticationEntryPoint(refusals.counting(entryPoint));
     }
     AccessDeniedHandler delegate =
         consumerHandler != null ? consumerHandler : new BearerTokenAccessDeniedHandler();
-    handling.accessDeniedHandler(new OptionsAccessDeniedHandler(delegate, resolver));
+    handling.accessDeniedHandler(
+        new OptionsAccessDeniedHandler(refusals.counting(delegate), resolver));
   }
 
   private void applyOpenTmfSecurityDefinitions(
@@ -218,11 +223,10 @@ public class ServletSecurityAutoConfiguration {
    * {@link #configureExceptionHandling}.
    */
   private void configureResourceServer(
-      OAuth2ResourceServerConfigurer<HttpSecurity> oauth2, AuthenticationEntryPoint entryPoint) {
+      OAuth2ResourceServerConfigurer<HttpSecurity> oauth2, AuthenticationEntryPoint entryPoint,
+      boolean customized) {
     servletJwtSupport.apply(oauth2);
-    if (entryPoint != null) {
-      oauth2.authenticationEntryPoint(entryPoint);
-    }
+    servletJwtSupport.countEntryPoint(oauth2, entryPoint, customized);
   }
 
 }
