@@ -1,6 +1,6 @@
 package org.opentmf.security;
 
-import static org.opentmf.security.util.TestImages.KEYCLOAK_IMAGE;
+import static org.opentmf.security.util.TestImages.keycloak;
 
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import java.util.List;
@@ -11,7 +11,7 @@ class ServletControllerIT extends BaseServletIT {
 
   static {
     @SuppressWarnings("resource")
-    KeycloakContainer keycloakContainer = new KeycloakContainer(KEYCLOAK_IMAGE).withRealmImportFile(
+    KeycloakContainer keycloakContainer = keycloak().withRealmImportFile(
             "realm/rehearsal.json");
     keycloakContainer.setPortBindings(List.of("8092:8080"));
     keycloakContainer.start();
