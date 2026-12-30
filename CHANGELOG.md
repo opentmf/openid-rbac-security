@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.5.0] - 2026-12-29
+## [3.5.0] - 2026-12-30
 
 The library counts the requests it refuses, by reason and by login service. **Adopter checklist: the BOM bump, and nothing else.** No property is required, no request is answered differently, and the meters of 3.3.0 keep their names, types, units and labels. See "Metrics of refused requests" in the README.
 
